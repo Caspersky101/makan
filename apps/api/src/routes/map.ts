@@ -7,7 +7,7 @@ import { listingWhere, promotedExpr } from '../lib/filters-sql';
 export const POINTS_THRESHOLD = 400;
 const MAX_POINTS = 1000;
 /** Cluster cell size in screen pixels (Google tiles are 256 px). */
-const CELL_PX = 64;
+const CELL_PX = 110;
 
 const pointCols = sql`
   l.id, l.ref_code AS ref, ST_Y(l.display_location::geometry) AS lat, ST_X(l.display_location::geometry) AS lng,

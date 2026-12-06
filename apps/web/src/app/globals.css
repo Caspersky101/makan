@@ -1,0 +1,84 @@
+@import 'tailwindcss';
+@import '@fontsource/ibm-plex-sans-arabic/400.css';
+@import '@fontsource/ibm-plex-sans-arabic/500.css';
+@import '@fontsource/ibm-plex-sans-arabic/600.css';
+@import '@fontsource/ibm-plex-sans-arabic/700.css';
+
+/*
+ * Brand tokens — "Makan" working identity: Nile teal + warm sand, terracotta for holiday stays.
+ * Deliberately distinct from the reference platform's green identity.
+ */
+@theme {
+  --font-sans: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --color-brand-50: #f1f8fa;
+  --color-brand-100: #dcedf2;
+  --color-brand-200: #b5dbe5;
+  --color-brand-500: #12809e;
+  --color-brand-600: #0e6680;
+  --color-brand-700: #0b4f63;
+  --color-brand-900: #062f3c;
+  --color-sand-50: #fbfaf7;
+  --color-sand-100: #f4f0e8;
+  --color-sand-200: #e8e0d0;
+  --color-ink: #1b2529;
+  --color-muted: #5d6b70;
+  --color-rent: #5b4bb7;
+  --color-daily: #c8643a;
+  --color-promo: #e3a23a;
+}
+
+html, body { height: 100%; }
+body { @apply bg-sand-50 text-ink antialiased; }
+
+/* ---- map markers (rendered as Advanced Marker content) ---- */
+.price-pin {
+  --pin: var(--color-brand-700);
+  position: relative;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--pin);
+  color: #fff;
+  font: 600 12px/1.35 var(--font-sans);
+  white-space: nowrap;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+  transition: transform 120ms ease, background 120ms ease;
+  cursor: pointer;
+}
+.price-pin::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 50%;
+  bottom: -5px;
+  translate: -50% 0;
+  border: 5px solid transparent;
+  border-top-color: var(--pin);
+  border-bottom: 0;
+}
+[dir='rtl'] .price-pin::after { translate: 50% 0; }
+.price-pin[data-purpose='rent'] { --pin: var(--color-rent); }
+.price-pin[data-purpose='daily'] { --pin: var(--color-daily); }
+.price-pin[data-promoted='true'] { --pin: var(--color-promo); color: var(--color-ink); z-index: 2; }
+.price-pin[data-promoted='true']::before { content: '★ '; }
+.price-pin[data-approx='true'] { outline: 2px dashed rgb(255 255 255 / 0.9); outline-offset: -4px; }
+.price-pin[data-selected='true'] { --pin: var(--color-ink); color: #fff; transform: scale(1.12); z-index: 3; }
+.price-pin:hover { transform: scale(1.08); }
+
+.cluster-pin {
+  display: grid;
+  place-items: center;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--color-brand-700);
+  color: #fff;
+  font: 700 13px/1 var(--font-sans);
+  border: 3px solid rgb(255 255 255 / 0.85);
+  box-shadow: 0 0 0 6px rgb(11 79 99 / 0.18), 0 2px 6px rgb(0 0 0 / 0.25);
+  cursor: pointer;
+}
+.cluster-pin[data-size='m'] { min-width: 42px; height: 42px; }
+.cluster-pin[data-size='l'] { min-width: 50px; height: 50px; font-size: 14px; }
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

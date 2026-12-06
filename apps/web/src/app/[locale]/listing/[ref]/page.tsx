@@ -1,0 +1,196 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import {
+  formatArea, formatPriceFull, formatPriceShort, isLocale, label, type ListingDetails, type Locale,
+} from '@makan/shared';
+import { api, ApiError } from '@/lib/api';
+import { getDict } from '@/lib/i18n';
+import { CardImage, locationLine } from '@/components/listing-card';
+import { ContactButtons } from '@/components/contact-buttons';
+import { Icon, Logo } from '@/components/icons';
+
+type Params = Promise<{ locale: string; ref: string }>;
+
+async function load(locale: string, ref: string) {
+  if (!isLocale(locale)) notFound();
+  try {
+    return await api.listing(ref, locale);
+  } catch (e) {
+    if (e instanceof ApiError && (e.status === 404 || e.status === 400)) notFound();
+    throw e;
+  }
+}
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { locale, ref } = await params;
+  const l = await load(locale, ref);
+  return {
+    title: l.title,
+    description: `${formatPriceFull(l.price, locale as Locale, l.pricePeriod)} · ${locationLine(l, locale as Locale)}`,
+  };
+}
+
+/** Static map preview (one cheap request instead of a dynamic map load). Approximate → circle. */
+function staticMapUrl(l: ListingDetails) {
+  const key = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+  if (!key) return null;
+  const p = new URLSearchParams({ size: '640x320', scale: '2', zoom: '15', center: `${l.lat},${l.lng}`, language: 'ar', region: 'EG', key });
+  if (l.precision === 'approximate') {
+    const pts = Array.from({ length: 25 }, (_, i) => {
+      const a = (i / 24) * 2 * Math.PI;
+      return `${(l.lat + (600 * Math.cos(a)) / 111_320).toFixed(5)},${(l.lng + (600 * Math.sin(a)) / (111_320 * Math.cos((l.lat * Math.PI) / 180))).toFixed(5)}`;
+    });
+    p.append('path', `color:0x0b4f63cc|weight:2|fillcolor:0x12809e33|${pts.join('|')}`);
+  } else {
+    p.append('markers', `color:0x0b4f63|${l.lat},${l.lng}`);
+  }
+  return `https://maps.googleapis.com/maps/api/staticmap?${p}`;
+}
+
+function Fact({ label: k, value }: { label: string; value: React.ReactNode }) {
+  if (value == null || value === '') return null;
+  return (
+    <div className="flex justify-between gap-4 border-b border-sand-100 py-2.5 text-[14px] last:border-0">
+      <dt className="text-muted">{k}</dt>
+      <dd className="text-end font-medium">{value}</dd>
+    </div>
+  );
+}
+
+export default async function ListingPage({ params }: { params: Params }) {
+  const { locale: loc, ref } = await params;
+  const l = await load(loc, ref);
+  const locale = loc as Locale;
+  const t = getDict(locale);
+  const mapUrl = staticMapUrl(l);
+  const onMapHref = `/${locale}?${new URLSearchParams({ ...(l.purpose !== 'sale' ? { purpose: l.purpose } : {}), lat: l.lat.toFixed(5), lng: l.lng.toFixed(5), z: '16' })}`;
+  const yes = locale === 'ar' ? 'نعم' : 'Yes';
+
+  return (
+    <div className="min-h-dvh bg-sand-50">
+      <header className="sticky top-0 z-20 border-b border-sand-200 bg-white/95 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
+          <Link href={`/${locale}`} className="flex items-center gap-1.5">
+            <Logo size={30} /><span className="text-lg font-bold text-brand-900">{t.brand}</span>
+          </Link>
+          <Link href={onMapHref} className="ms-auto inline-flex h-9 items-center gap-1.5 rounded-full border border-sand-200 px-3.5 text-sm hover:border-brand-500">
+            <Icon name="map" size={17} />{t.openOnMap}
+          </Link>
+        </div>
+      </header>
+
+      <main className="mx-auto grid max-w-6xl gap-6 px-4 py-6 lg:grid-cols-[1fr_360px]">
+        <div className="min-w-0 space-y-6">
+          {/* breadcrumb */}
+          <nav className="flex flex-wrap items-center gap-1 text-[13px] text-muted" aria-label="breadcrumb">
+            <span>{label('purpose', l.purpose, locale)}</span>
+            {l.locations.map((x) => (
+              <span key={x.id} className="inline-flex items-center gap-1">
+                <Icon name="chevron" size={14} className="rtl:rotate-180" />
+                {locale === 'ar' ? x.nameAr : x.nameEn}
+              </span>
+            ))}
+          </nav>
+
+          <CardImage card={l} className="aspect-[16/9] w-full rounded-3xl" />
+
+          <section>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-brand-700">{locale === 'ar' ? l.category.nameAr : l.category.nameEn}</span>
+              {l.featured && <span className="rounded-full bg-promo px-3 py-1 text-xs font-semibold">{t.featured}</span>}
+              {l.priceNegotiable && <span className="rounded-full bg-sand-100 px-3 py-1 text-xs">{t.negotiable}</span>}
+            </div>
+            <h1 className="mt-3 text-2xl font-bold leading-snug">{l.title}</h1>
+            <p className="mt-1 flex items-center gap-1 text-muted"><Icon name="pin" size={16} />{locationLine(l, locale)}{l.streetName ? ` · ${l.streetName}` : ''}</p>
+            <p className="mt-4 text-3xl font-bold text-brand-900">{formatPriceFull(l.price, locale, l.pricePeriod)}</p>
+            {l.pricePerM2 && l.purpose === 'sale' && <p className="mt-1 text-sm text-muted">{t.pricePerM2}: {formatPriceFull(l.pricePerM2, locale)}</p>}
+          </section>
+
+          <section className="grid grid-cols-3 gap-2 sm:max-w-md">
+            {l.bedrooms != null && <div className="rounded-2xl bg-white p-3 text-center ring-1 ring-sand-200"><Icon name="bed" className="mx-auto text-brand-600" /><p className="mt-1 text-sm font-medium">{t.beds(l.bedrooms)}</p></div>}
+            {l.bathrooms != null && <div className="rounded-2xl bg-white p-3 text-center ring-1 ring-sand-200"><Icon name="bath" className="mx-auto text-brand-600" /><p className="mt-1 text-sm font-medium">{t.baths(l.bathrooms)}</p></div>}
+            {l.areaM2 != null && <div className="rounded-2xl bg-white p-3 text-center ring-1 ring-sand-200"><Icon name="area" className="mx-auto text-brand-600" /><p className="mt-1 text-sm font-medium">{formatArea(l.areaM2, locale)}</p></div>}
+          </section>
+
+          <div className="grid gap-6 md:grid-cols-2">
+            <section className="rounded-3xl bg-white p-5 ring-1 ring-sand-200">
+              <h2 className="mb-2 font-semibold">{t.egyptSpecs}</h2>
+              <dl>
+                <Fact label={t.payment} value={l.paymentMethod && label('paymentMethod', l.paymentMethod, locale)} />
+                <Fact label={t.downPayment} value={l.downPayment && `${formatPriceFull(l.downPayment, locale)}${l.downPaymentPct ? ` (${l.downPaymentPct}%)` : ''}`} />
+                <Fact label={t.installmentYearsMin.replace(/\s*\(.*\)/, '')} value={l.installmentYears && t.years(l.installmentYears)} />
+                <Fact label={t.monthly} value={l.monthlyInstallment && formatPriceFull(l.monthlyInstallment, locale)} />
+                <Fact label={t.completion} value={l.completionStatus && label('completion', l.completionStatus, locale)} />
+                <Fact label={t.delivery} value={l.deliveryDate?.slice(0, 7)} />
+                <Fact label={t.saleSource} value={l.saleSource && label('saleSource', l.saleSource, locale)} />
+                <Fact label={t.finishing} value={l.finishing && label('finishing', l.finishing, locale)} />
+                <Fact label={t.furnishing} value={l.furnishing && label('furnishing', l.furnishing, locale)} />
+                <Fact label={t.maintenance} value={l.maintenanceFee && formatPriceShort(l.maintenanceFee, locale)} />
+              </dl>
+            </section>
+            <section className="rounded-3xl bg-white p-5 ring-1 ring-sand-200">
+              <h2 className="mb-2 font-semibold">{t.keyFacts}</h2>
+              <dl>
+                <Fact label={t.ref} value={<span dir="ltr">{l.ref}</span>} />
+                <Fact label={t.floor} value={l.floor != null ? `${l.floor}${l.totalFloors ? ` / ${l.totalFloors}` : ''}` : null} />
+                <Fact label={t.land} value={l.landAreaM2 && formatArea(l.landAreaM2, locale)} />
+                <Fact label={t.garden} value={l.gardenM2 && formatArea(l.gardenM2, locale)} />
+                <Fact label={t.legal} value={l.legalStatus && ({ registered: locale === 'ar' ? 'مسجل (شهر عقاري)' : 'Registered', contract_only: locale === 'ar' ? 'عقد ابتدائي' : 'Contract only', under_registration: locale === 'ar' ? 'جارٍ التسجيل' : 'Under registration' } as Record<string, string>)[l.legalStatus]} />
+                <Fact label={locale === 'ar' ? 'غاز طبيعي' : 'Natural gas'} value={l.utilities.natural_gas ? yes : null} />
+                <Fact label={locale === 'ar' ? 'عداد كهرباء' : 'Electricity meter'} value={l.utilities.electricity_meter ? yes : null} />
+              </dl>
+            </section>
+          </div>
+
+          {l.amenities.length > 0 && (
+            <section>
+              <h2 className="mb-3 font-semibold">{t.amenities}</h2>
+              <ul className="flex flex-wrap gap-2">
+                {l.amenities.map((a) => (
+                  <li key={a.slug} className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-sm ring-1 ring-sand-200">
+                    <Icon name="check" size={15} className="text-brand-600" />{locale === 'ar' ? a.nameAr : a.nameEn}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <section>
+            <h2 className="mb-2 font-semibold">{t.description}</h2>
+            <p className="whitespace-pre-line leading-8 text-ink/90">{l.description}</p>
+          </section>
+
+          <section>
+            <h2 className="mb-3 font-semibold">{t.location}</h2>
+            <Link href={onMapHref} className="block overflow-hidden rounded-3xl ring-1 ring-sand-200">
+              {mapUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={mapUrl} alt={t.location} className="aspect-[2/1] w-full object-cover" loading="lazy" />
+              ) : (
+                <div className="grid aspect-[2/1] place-items-center bg-brand-50 text-brand-700">
+                  <span className="inline-flex items-center gap-2 font-medium"><Icon name="map" />{t.openOnMap}</span>
+                </div>
+              )}
+            </Link>
+            {l.precision === 'approximate' && <p className="mt-2 text-sm text-muted">{t.approxNote}</p>}
+          </section>
+        </div>
+
+        {/* sidebar */}
+        <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start">
+          <div className="rounded-3xl bg-white p-5 ring-1 ring-sand-200">
+            <p className="text-sm text-muted">{t.advertiser}</p>
+            <p className="mt-1 flex items-center gap-2 text-lg font-semibold">
+              {l.advertiser.name}
+              {l.advertiser.verified && <span className="inline-flex items-center gap-0.5 rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-medium text-brand-700"><Icon name="check" size={12} />{t.verified}</span>}
+            </p>
+            <p className="text-sm text-muted">{t.advertiserKinds[l.advertiser.kind]}</p>
+            <div className="mt-4"><ContactButtons refCode={l.ref} locale={locale} phone={l.contact.phone} whatsapp={l.contact.whatsapp} title={l.title} /></div>
+            <p className="mt-4 flex items-center gap-1 text-xs text-muted"><Icon name="eye" size={14} />{t.views(l.viewsCount)}</p>
+          </div>
+        </aside>
+      </main>
+    </div>
+  );
+}

@@ -1,7 +1,12 @@
 # Makan: Egyptian Real Estate Platform, Architecture & Plan
 
 > "Makan" (مكان) is a working codename. The final brand name, logo and colours are still to be decided.
-> Status: **draft for approval**. No application code has been written yet.
+> Status: **approved** (separate API service, "Makan" codename, separate admin app).
+> Phases 0 and 1 are built. Notes on what differs from the plan so far:
+> - The map cache is in-memory behind a `Cache` interface; the Redis version comes in phase 2 with the worker.
+> - `apps/admin` and `apps/worker` are not scaffolded yet (phases 2–3). The approximate-location offset is a
+>   shared helper (`packages/db/src/maintenance.ts`) the worker will reuse.
+> - Reference location centres are approximate; official boundaries come from the HDX import (phase 3).
 
 ---
 

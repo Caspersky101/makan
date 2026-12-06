@@ -2,7 +2,9 @@
   "name": "makan",
   "private": true,
   "packageManager": "pnpm@10.28.0",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "turbo run dev --parallel --filter=@makan/api --filter=@makan/web",
     "build": "turbo run build",
@@ -17,5 +19,8 @@
     "db:purge:demo": "pnpm --filter @makan/demo-data purge",
     "db:setup:dev": "pnpm db:migrate && pnpm db:set-env development && pnpm db:seed:reference && pnpm db:seed:demo"
   },
-  "devDependencies": {}
+  "devDependencies": {
+    "turbo": "^2.11.14",
+    "typescript": "^7.0.2"
+  }
 }
