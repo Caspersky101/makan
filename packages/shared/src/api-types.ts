@@ -13,6 +13,8 @@ export interface MapPoint {
   category: string;
   precision: LocationPrecision;
   promoted: boolean;
+  /** "Verified on site": the advertiser confirmed the pin from the building itself. */
+  verified: boolean;
 }
 
 export interface MapCluster {
@@ -66,6 +68,7 @@ export interface ListingCard {
   coverUrl: string | null;
   photoCount: number;
   featured: boolean;
+  verifiedOnSite: boolean;
   publishedAt: string | null;
 }
 
@@ -117,7 +120,10 @@ export interface CategoryDto {
   nameEn: string;
   icon: string;
   purposes: Purpose[];
+  fields: import('./publish').CategoryFields;
 }
+
+export interface AmenityDto { slug: string; nameAr: string; nameEn: string; group: string; icon: string | null }
 
 export interface BoundaryFeatureCollection {
   type: 'FeatureCollection';

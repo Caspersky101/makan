@@ -1,10 +1,26 @@
-import { createDb } from '@makan/db';
+import { createDb, getDbEnvironment } from '@makan/db';
 import { buildApp } from './app';
+import { consoleSms, devAuthConfig, type AuthConfig } from './lib/auth';
+import { localDiskStorage } from './lib/storage';
 
 const { db } = createDb();
+const environment = await getDbEnvironment(db);
+const production = environment === 'production' || process.env.NODE_ENV === 'production';
+
+function authConfig(log: (m: string) => void): AuthConfig {
+  if (!production) return { ...devAuthConfig(log), devOtp: process.env.AUTH_DEV_OTP !== '0' };
+  const jwtSecret = process.env.AUTH_JWT_SECRET ?? '';
+  const otpPepper = process.env.AUTH_OTP_PEPPER ?? '';
+  if (jwtSecret.length < 32 || otpPepper.length < 16) throw new Error('AUTH_JWT_SECRET (≥32 chars) and AUTH_OTP_PEPPER (≥16) are required in production');
+  // TODO(phase 2 launch): plug the SMS provider here. Never echo codes in production.
+  return { jwtSecret, otpPepper, devOtp: false, cookieSecure: true, sms: consoleSms(log) };
+}
+
 const app = await buildApp({
   db,
   logger: true,
   corsOrigins: (process.env.API_CORS_ORIGINS ?? 'http://localhost:3000').split(',').map((s) => s.trim()),
+  auth: authConfig((m) => console.log(m)),
+  ...(process.env.MEDIA_DIR ? { storage: localDiskStorage(process.env.MEDIA_DIR) } : {}),
 });
 await app.listen({ port: Number(process.env.API_PORT ?? 4000), host: '0.0.0.0' });

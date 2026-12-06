@@ -29,6 +29,27 @@
       "when": 1796586428715,
       "tag": "0003_launch_areas",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796586843472,
+      "tag": "0004_phase2_accounts_publishing",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796587162174,
+      "tag": "0005_listing_ref_seq",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796587326630,
+      "tag": "0006_session_rotation",
+      "breakpoints": true
     }
   ]
 }

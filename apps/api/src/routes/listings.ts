@@ -24,11 +24,11 @@ export const listingRoutes: FastifyPluginAsyncZod = async (app) => {
   });
 
   app.get('/v1/listings/:ref', {
-    schema: { tags: ['listings'], summary: 'Listing details (public: never includes the exact pin of approximate listings)', params: refParams, querystring: localeQuery },
+    schema: { tags: ['listings'], summary: 'Listing details (public: never includes the unit number, or the floor when hidden)', params: refParams, querystring: localeQuery },
   }, async (req, reply): Promise<ListingDetails | undefined> => {
     const rows = (await app.db.execute(sql`
       SELECT ${cardCols}, l.description, l.price_negotiable, l.land_area_m2::float8 AS land_area_m2, l.garden_m2::float8 AS garden_m2,
-        l.floor, l.total_floors, l.view, l.legal_status, l.maintenance_fee_egp::float8 AS maintenance_fee,
+        CASE WHEN l.show_floor THEN l.floor END AS floor, CASE WHEN l.show_floor THEN l.total_floors END AS total_floors, l.view, l.legal_status, l.maintenance_fee_egp::float8 AS maintenance_fee,
         l.monthly_installment_egp::float8 AS monthly_installment, l.down_payment_pct::float8 AS down_payment_pct,
         l.utilities, l.attributes, l.street_name, l.views_count, l.allow_chat,
         l.contact_phone IS NOT NULL AS has_phone, l.contact_whatsapp IS NOT NULL AS has_whatsapp,

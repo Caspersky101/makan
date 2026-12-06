@@ -12,7 +12,8 @@ const CELL_PX = 110;
 const pointCols = sql`
   l.id, l.ref_code AS ref, ST_Y(l.display_location::geometry) AS lat, ST_X(l.display_location::geometry) AS lng,
   l.price_egp::float8 AS price, l.price_period AS "pricePeriod", c.slug AS category,
-  l.location_precision AS precision, ${promotedExpr(['promoted_marker', 'featured'])} AS promoted`;
+  l.location_precision AS precision, ${promotedExpr(['promoted_marker', 'featured'])} AS promoted,
+  l.location_verified_at IS NOT NULL AS verified`;
 
 export const mapRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get('/v1/map/listings', {

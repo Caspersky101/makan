@@ -2,8 +2,9 @@ import { sql, type SQL } from 'drizzle-orm';
 import type { Db } from '@makan/db';
 import type { ListingCard, LocationRef } from '@makan/shared';
 import { promotedExpr } from './filters-sql';
+import { thumbKey } from './images';
 
-export const mediaUrl = (key: string) => `${process.env.MEDIA_BASE_URL ?? ''}/${key}`;
+export const mediaUrl = (key: string) => `${process.env.MEDIA_BASE_URL ?? 'http://localhost:4000/media'}/${key}`;
 
 /** Columns for a listing card (alias l, category c). Never selects l.location (the private pin). */
 export const cardCols = sql`
@@ -14,6 +15,7 @@ export const cardCols = sql`
   l.completion_status, l.delivery_date::text AS delivery_date, l.sale_source, l.location_precision,
   ST_Y(l.display_location::geometry) AS lat, ST_X(l.display_location::geometry) AS lng,
   l.governorate_id, l.city_id, l.district_id, l.compound_id, l.published_at,
+  l.location_verified_at IS NOT NULL AS verified_on_site,
   c.slug AS cat_slug, c.name_ar AS cat_name_ar, c.name_en AS cat_name_en, c."group" AS cat_group,
   (SELECT m.storage_key FROM listing_media m WHERE m.listing_id = l.id AND m.status = 'ready' AND m.kind = 'photo' ORDER BY m.sort LIMIT 1) AS cover_key,
   (SELECT count(*)::int FROM listing_media m WHERE m.listing_id = l.id AND m.status = 'ready') AS photo_count,
@@ -45,8 +47,8 @@ export function toCard(r: CardRow, locs: Map<string, LocationRef>, locale: 'ar' 
     paymentMethod: r.payment_method, downPayment: r.down_payment, installmentYears: r.installment_years,
     completionStatus: r.completion_status, deliveryDate: r.delivery_date, saleSource: r.sale_source,
     precision: r.location_precision, lat: r.lat, lng: r.lng, locations: chain,
-    coverUrl: r.cover_key ? mediaUrl(r.cover_key) : null, photoCount: r.photo_count,
-    featured: r.featured, publishedAt: r.published_at ? new Date(r.published_at).toISOString() : null,
+    coverUrl: r.cover_key ? mediaUrl(thumbKey(r.cover_key)) : null, photoCount: r.photo_count,
+    featured: r.featured, verifiedOnSite: r.verified_on_site, publishedAt: r.published_at ? new Date(r.published_at).toISOString() : null,
   };
 }
 

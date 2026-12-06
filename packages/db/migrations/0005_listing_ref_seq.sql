@@ -1,0 +1,3 @@
+-- Public reference codes for listings published by real users: M-100001, M-100002, …
+-- (Demo listings use D-…; reference codes are never reused.)
+CREATE SEQUENCE IF NOT EXISTS "listing_ref_seq" START WITH 100001;

@@ -1,7 +1,8 @@
 import { sql } from 'drizzle-orm';
 import { z } from 'zod';
+import { resolveLocation } from '../lib/resolve-location';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { bboxSchema, type BoundaryFeatureCollection, type LocationSearchResult } from '@makan/shared';
+import { bboxSchema, type BoundaryFeatureCollection, type LocationSearchResult, type ResolvedLocation } from '@makan/shared';
 import { bboxEnvelope, normalizeAr, normalizeArText } from '../lib/filters-sql';
 
 const LEVEL_RANK = sql`CASE l.level WHEN 'compound' THEN 1 WHEN 'district' THEN 2 WHEN 'city' THEN 3 WHEN 'governorate' THEN 4 ELSE 5 END`;
@@ -70,6 +71,16 @@ export const locationRoutes: FastifyPluginAsyncZod = async (app) => {
       SELECT ${resultCols} FROM locations l ${parentJoins}
       WHERE l.launched AND l.is_active ORDER BY l.listing_count_cache DESC`)) as unknown as Record<string, any>[];
     return rows.map(toResult);
+  });
+
+  app.get('/v1/locations/resolve', {
+    schema: {
+      tags: ['locations'], summary: 'Which area a map pin falls in, and whether it is open for publishing',
+      querystring: z.object({ lat: z.coerce.number().min(21.5).max(32), lng: z.coerce.number().min(24.5).max(37.2) }),
+    },
+  }, async (req): Promise<ResolvedLocation> => {
+    const { ids: _ids, ...loc } = await resolveLocation(app.db, req.query.lat, req.query.lng);
+    return loc;
   });
 
   app.get('/v1/locations/:id', {

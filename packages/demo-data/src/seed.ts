@@ -6,7 +6,7 @@
  * Deterministic: the same SEED always produces the same data.
  */
 import { sql } from 'drizzle-orm';
-import { approximatePoint, assertNonProduction, createDb, refreshLocationCounts, schema } from '@makan/db';
+import { assertNonProduction, createDb, refreshLocationCounts, schema } from '@makan/db';
 import { DEFAULT_PRICE_PERIOD, type FinishingLevel, type Purpose } from '@makan/shared';
 import {
   CATEGORY_MIX, CATEGORY_PROFILE, DEMO_AGENCIES, DEMO_COMPOUNDS, DEMO_DEVELOPERS, FIRST_NAMES, LAST_NAMES,
@@ -222,8 +222,8 @@ for (const zone of ZONES) {
 
     const bedrooms = fields.bedrooms ? (catSlug === 'studio' ? 0 : Math.min(6, Math.max(1, Math.round(area / (catSlug === 'apartment' || catSlug === 'chalet' ? 55 : 80))))) : null;
     const bathrooms = fields.bathrooms ? Math.max(1, Math.min(6, Math.ceil((bedrooms ?? area / 80) / 1.4))) : null;
-    const precision = adv === 'owner' ? (chance(0.3) ? 'approximate' : 'exact') : adv === 'developer' ? 'exact' : chance(0.1) ? 'approximate' : 'exact';
-    const display = precision === 'approximate' ? approximatePoint(pin.lat, pin.lng, rand) : pin;
+    // Location policy: every pin is the exact building. Many owners confirm it on site.
+    const verifiedOnSite = adv === 'owner' ? chance(0.6) : adv === 'developer' ? false : chance(0.3);
 
     const where = locChain.at(-1)!;
     const bedAr = bedrooms ? ` ${bedrooms} غرف` : '';
@@ -256,7 +256,11 @@ for (const zone of ZONES) {
       view: chance(0.5) ? (zone.kind === 'coast' ? weighted({ sea: 50, pool: 25, garden: 15, lake: 10 }) : weighted({ garden: 30, street: 30, main_street: 15, landscape: 15, pool: 10 })) : null,
       governorateId: gov.id, cityId: city.id, districtId: district?.id ?? null, compoundId: compound?.id ?? null,
       streetName: compound ? null : chance(0.5) ? `شارع ${pick(['التسعين', 'النصر', 'الجامعة', 'الثورة', 'البحر', 'النيل', 'الهرم', 'مكرم عبيد', 'عباس العقاد', 'جمال عبد الناصر'])}` : null,
-      location: pin, displayLocation: display, locationPrecision: precision,
+      location: pin, displayLocation: pin, locationPrecision: 'exact',
+      locationVerifiedAt: verifiedOnSite ? publishedAt : null,
+      locationVerifyDistanceM: verifiedOnSite ? int(3, 40) : null,
+      locationVerifyAccuracyM: verifiedOnSite ? int(5, 30) : null,
+      submittedAt: publishedAt,
       contactPhone: fakePhone(), contactWhatsapp: fakePhone(), allowChat: true,
       viewsCount: int(5, 1500), leadsCount: int(0, 40), favoritesCount: int(0, 60),
       publishedAt: status === 'active' ? publishedAt : null,

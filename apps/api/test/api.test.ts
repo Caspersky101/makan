@@ -42,29 +42,34 @@ describe('map endpoint', () => {
   });
 });
 
-describe('location privacy', () => {
-  it('never exposes the exact pin of approximate listings (map, list, details)', async () => {
-    const approx = (await db.execute(sql`
-      SELECT ref_code, ST_Y(location::geometry) AS lat, ST_X(location::geometry) AS lng
-      FROM listings WHERE location_precision = 'approximate' AND status = 'active'`)) as unknown as Array<{ ref_code: string; lat: number; lng: number }>;
-    expect(approx.length).toBeGreaterThan(10);
-    const exact = new Map(approx.map((a) => [a.ref_code, a]));
-    const leaked = (ref: string, lat: number, lng: number) => {
-      const e = exact.get(ref);
-      return !!e && Math.abs(e.lat - lat) < 1e-9 && Math.abs(e.lng - lng) < 1e-9;
-    };
+describe('location policy & privacy', () => {
+  it('pins are the exact building; unit numbers and hidden floors never leave the server', async () => {
+    const rows = (await db.execute(sql`
+      UPDATE listings SET unit_no = 'UNIT-SECRET-77', show_floor = false, floor = 9
+      WHERE id IN (SELECT id FROM listings WHERE status = 'active' AND purpose = 'sale' AND bedrooms IS NOT NULL
+        AND EXISTS (SELECT 1 FROM locations x WHERE x.launched AND x.id IN (listings.city_id, listings.district_id)) ORDER BY id LIMIT 5)
+      RETURNING ref_code, ST_Y(location::geometry) AS lat, ST_X(location::geometry) AS lng`)) as unknown as Array<{ ref_code: string; lat: number; lng: number }>;
+    expect(rows.length).toBe(5);
+    try {
+      for (const r of rows) {
+        const { body } = await get<ListingDetails>(`/v1/listings/${r.ref_code}`);
+        expect(body.lat).toBeCloseTo(r.lat, 9);
+        expect(body.lng).toBeCloseTo(r.lng, 9);
+        expect(body.precision).toBe('exact');
+        expect(body.floor).toBeNull();
+        expect(body.totalFloors).toBeNull();
+        expect(JSON.stringify(body)).not.toContain('UNIT-SECRET-77');
+      }
+      const list = await get<ListResponse>(`/v1/listings?purpose=sale&pageSize=100`);
+      expect(JSON.stringify(list.body)).not.toContain('UNIT-SECRET-77');
+    } finally {
+      await db.execute(sql`UPDATE listings SET unit_no = NULL, show_floor = true WHERE unit_no = 'UNIT-SECRET-77'`);
+    }
+  });
 
-    for (const purpose of ['sale', 'rent', 'daily']) {
-      const map = await get<MapResponse>(`/v1/map/listings?${EGYPT}&zoom=17&purpose=${purpose}`);
-      for (const p of map.body.items) if (p.type === 'point') expect(leaked(p.ref, p.lat, p.lng)).toBe(false);
-      const list = await get<ListResponse>(`/v1/listings?purpose=${purpose}&pageSize=50`);
-      for (const c of list.body.items) expect(leaked(c.ref, c.lat, c.lng)).toBe(false);
-    }
-    for (const a of approx.slice(0, 20)) {
-      const { body } = await get<ListingDetails>(`/v1/listings/${a.ref_code}`);
-      expect(leaked(a.ref_code, body.lat, body.lng)).toBe(false);
-      expect(JSON.stringify(body)).not.toContain(String(a.lat));
-    }
+  it('no listing is published with an offset pin', async () => {
+    const [{ n }] = (await db.execute(sql`SELECT count(*)::int AS n FROM listings WHERE NOT ST_Equals(location::geometry, display_location::geometry)`)) as unknown as [{ n: number }];
+    expect(n).toBe(0);
   });
 });
 

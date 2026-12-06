@@ -7,7 +7,9 @@ export const users = pgTable('users', {
   phone: text('phone').notNull(), // E.164, e.g. +2010xxxxxxxx
   phoneVerifiedAt: timestamp('phone_verified_at', { withTimezone: true }),
   email: text('email'),
-  name: text('name').notNull(),
+  /** Empty until the user finishes onboarding (name + account type). */
+  name: text('name').notNull().default(''),
+  onboardedAt: timestamp('onboarded_at', { withTimezone: true }),
   avatarKey: text('avatar_key'),
   accountType: e.accountTypeEnum('account_type').notNull().default('individual'),
   role: e.userRoleEnum('role').notNull().default('user'),
@@ -93,6 +95,8 @@ export const authSessions = pgTable('auth_sessions', {
   ip: text('ip'),
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
   revokedAt: timestamp('revoked_at', { withTimezone: true }),
+  /** Set when revoked by normal rotation (vs. logout / theft), for the two-tab grace window. */
+  rotatedAt: timestamp('rotated_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index('auth_sessions_user_idx').on(t.userId), uniqueIndex('auth_sessions_token_uq').on(t.refreshTokenHash)]);
 

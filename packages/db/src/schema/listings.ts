@@ -23,12 +23,13 @@ export const listings = pgTable('listings', {
   purpose: e.purposeEnum('purpose').notNull(),
   categoryId: uuid('category_id').notNull().references(() => propertyCategories.id),
   status: e.listingStatusEnum('status').notNull().default('draft'),
-  titleAr: text('title_ar').notNull(),
+  titleAr: text('title_ar').notNull().default(''),
   titleEn: text('title_en'),
   description: text('description').notNull().default(''),
 
   // ---- price ----
-  priceEgp: egp('price_egp').notNull(),
+  /** Required once the listing leaves `draft` (CHECK constraint). */
+  priceEgp: egp('price_egp'),
   pricePeriod: e.pricePeriodEnum('price_period').notNull(),
   priceNegotiable: boolean('price_negotiable').notNull().default(false),
 
@@ -56,6 +57,8 @@ export const listings = pgTable('listings', {
   bedrooms: smallint('bedrooms'),
   bathrooms: smallint('bathrooms'),
   floor: smallint('floor'),
+  /** Owners can keep the floor private; the unit number is never public. */
+  showFloor: boolean('show_floor').notNull().default(true),
   totalFloors: smallint('total_floors'),
   view: e.viewTypeEnum('view'),
   /** Category-specific values, validated against category_attributes. */
@@ -74,6 +77,10 @@ export const listings = pgTable('listings', {
   /** PUBLIC: equals `location` when exact, a stored one-time offset when approximate. */
   displayLocation: geographyPoint('display_location').notNull(),
   locationPrecision: e.locationPrecisionEnum('location_precision').notNull().default('exact'),
+  /** "Verified on site": the advertiser's device was at the pin when they confirmed it. */
+  locationVerifiedAt: timestamp('location_verified_at', { withTimezone: true }),
+  locationVerifyDistanceM: integer('location_verify_distance_m'),
+  locationVerifyAccuracyM: integer('location_verify_accuracy_m'),
 
   // ---- contact & stats ----
   contactPhone: text('contact_phone'),
@@ -82,6 +89,7 @@ export const listings = pgTable('listings', {
   viewsCount: integer('views_count').notNull().default(0),
   leadsCount: integer('leads_count').notNull().default(0),
   favoritesCount: integer('favorites_count').notNull().default(0),
+  submittedAt: timestamp('submitted_at', { withTimezone: true }),
   publishedAt: timestamp('published_at', { withTimezone: true }),
   expiresAt: timestamp('expires_at', { withTimezone: true }),
   lastBumpedAt: timestamp('last_bumped_at', { withTimezone: true }),
