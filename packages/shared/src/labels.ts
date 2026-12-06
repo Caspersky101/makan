@@ -19,6 +19,15 @@ export const LABELS = {
   },
   furnishing: { unfurnished: l('غير مفروش', 'Unfurnished'), semi_furnished: l('نصف مفروش', 'Semi-furnished'), furnished: l('مفروش', 'Furnished') },
   precision: { exact: l('الموقع الدقيق', 'Exact location'), approximate: l('موقع تقريبي', 'Approximate location') },
+  legalStatus: { registered: l('مسجل (شهر عقاري)', 'Registered'), contract_only: l('عقد ابتدائي', 'Contract only'), under_registration: l('جارٍ التسجيل', 'Under registration') },
+  accountType: {
+    owner: l('مالك', 'Owner'), broker: l('وسيط عقاري', 'Broker'), agency: l('شركة عقارية', 'Real estate company'), developer: l('مطور عقاري', 'Developer'),
+  },
+  listingStatus: {
+    draft: l('مسودة', 'Draft'), pending_review: l('قيد المراجعة', 'In review'), changes_requested: l('مطلوب تعديلات', 'Changes requested'),
+    active: l('منشور', 'Live'), rejected: l('مرفوض', 'Rejected'), paused: l('متوقف مؤقتًا', 'Paused'), expired: l('منتهي', 'Expired'),
+    sold: l('اتباع', 'Sold'), rented: l('اتأجر', 'Rented'), archived: l('مؤرشف', 'Archived'),
+  },
   level: {
     governorate: l('محافظة', 'Governorate'), city: l('مدينة', 'City'), district: l('حي', 'District'),
     compound: l('كمبوند', 'Compound'), sub_area: l('منطقة', 'Area'),

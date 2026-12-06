@@ -31,20 +31,12 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   };
 }
 
-/** Static map preview (one cheap request instead of a dynamic map load). Approximate → circle. */
-function staticMapUrl(l: ListingDetails) {
+/** Static map preview (one cheap request instead of a dynamic map load). The pin is the building. */
+function staticMapUrl(l: ListingDetails, locale: Locale) {
   const key = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
   if (!key) return null;
-  const p = new URLSearchParams({ size: '640x320', scale: '2', zoom: '15', center: `${l.lat},${l.lng}`, language: 'ar', region: 'EG', key });
-  if (l.precision === 'approximate') {
-    const pts = Array.from({ length: 25 }, (_, i) => {
-      const a = (i / 24) * 2 * Math.PI;
-      return `${(l.lat + (600 * Math.cos(a)) / 111_320).toFixed(5)},${(l.lng + (600 * Math.sin(a)) / (111_320 * Math.cos((l.lat * Math.PI) / 180))).toFixed(5)}`;
-    });
-    p.append('path', `color:0x4b3bffcc|weight:2|fillcolor:0x4b3bff33|${pts.join('|')}`);
-  } else {
-    p.append('markers', `color:0x4b3bff|${l.lat},${l.lng}`);
-  }
+  const p = new URLSearchParams({ size: '640x320', scale: '2', zoom: '17', center: `${l.lat},${l.lng}`, language: locale, region: 'EG', key });
+  p.append('markers', `color:0x4b3bff|${l.lat},${l.lng}`);
   return `https://maps.googleapis.com/maps/api/staticmap?${p}`;
 }
 
@@ -63,7 +55,7 @@ export default async function ListingPage({ params }: { params: Params }) {
   const l = await load(loc, ref);
   const locale = loc as Locale;
   const t = getDict(locale);
-  const mapUrl = staticMapUrl(l);
+  const mapUrl = staticMapUrl(l, locale);
   const onMapHref = `/${locale}?${new URLSearchParams({ ...(l.purpose !== 'sale' ? { purpose: l.purpose } : {}), lat: l.lat.toFixed(5), lng: l.lng.toFixed(5), z: '16' })}`;
   const yes = locale === 'ar' ? 'نعم' : 'Yes';
 
@@ -93,12 +85,30 @@ export default async function ListingPage({ params }: { params: Params }) {
             ))}
           </nav>
 
-          <CardImage card={l} className="aspect-[16/9] w-full rounded-3xl" />
+          {l.media.length > 0 ? (
+            <div className="space-y-2">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={l.media[0]!.url} alt={l.title} className="aspect-[16/9] w-full rounded-3xl bg-sand-100 object-cover" />
+              {l.media.length > 1 && (
+                <div className="no-scrollbar flex gap-2 overflow-x-auto">
+                  {l.media.slice(1).map((m) => (
+                    <a key={m.url} href={m.url} target="_blank" rel="noreferrer" className="shrink-0">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={m.url.replace(/\.webp$/, '_t.webp')} alt="" loading="lazy" className="h-24 w-32 rounded-2xl bg-sand-100 object-cover sm:h-28 sm:w-40" />
+                    </a>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            <CardImage card={l} className="aspect-[16/9] w-full rounded-3xl" />
+          )}
 
           <section>
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-brand-700">{locale === 'ar' ? l.category.nameAr : l.category.nameEn}</span>
               {l.featured && <span className="rounded-full bg-promo px-3 py-1 text-xs font-semibold">{t.featured}</span>}
+              {l.verifiedOnSite && <span className="inline-flex items-center gap-1 rounded-full bg-verified/10 px-3 py-1 text-xs font-semibold text-verified"><Icon name="verified" size={14} />{t.verifiedOnSite}</span>}
               {l.priceNegotiable && <span className="rounded-full bg-sand-100 px-3 py-1 text-xs">{t.negotiable}</span>}
             </div>
             <h1 className="mt-3 text-2xl font-bold leading-snug">{l.title}</h1>
@@ -136,7 +146,7 @@ export default async function ListingPage({ params }: { params: Params }) {
                 <Fact label={t.floor} value={l.floor != null ? `${l.floor}${l.totalFloors ? ` / ${l.totalFloors}` : ''}` : null} />
                 <Fact label={t.land} value={l.landAreaM2 && formatArea(l.landAreaM2, locale)} />
                 <Fact label={t.garden} value={l.gardenM2 && formatArea(l.gardenM2, locale)} />
-                <Fact label={t.legal} value={l.legalStatus && ({ registered: locale === 'ar' ? 'مسجل (شهر عقاري)' : 'Registered', contract_only: locale === 'ar' ? 'عقد ابتدائي' : 'Contract only', under_registration: locale === 'ar' ? 'جارٍ التسجيل' : 'Under registration' } as Record<string, string>)[l.legalStatus]} />
+                <Fact label={t.legal} value={l.legalStatus && label('legalStatus', l.legalStatus, locale)} />
                 <Fact label={locale === 'ar' ? 'غاز طبيعي' : 'Natural gas'} value={l.utilities.natural_gas ? yes : null} />
                 <Fact label={locale === 'ar' ? 'عداد كهرباء' : 'Electricity meter'} value={l.utilities.electricity_meter ? yes : null} />
               </dl>
@@ -173,7 +183,12 @@ export default async function ListingPage({ params }: { params: Params }) {
                 </div>
               )}
             </Link>
-            {l.precision === 'approximate' && <p className="mt-2 text-sm text-muted">{t.approxNote}</p>}
+            <p className="mt-2 flex items-start gap-1.5 text-sm text-muted">
+              {l.verifiedOnSite
+                ? <><Icon name="verified" size={17} className="mt-0.5 shrink-0 text-verified" /><span><b className="font-semibold text-verified">{t.verifiedOnSite}</b> — {t.verifiedOnSiteHint}. </span></>
+                : <Icon name="pin" size={16} className="mt-0.5 shrink-0" />}
+              <span>{t.exactPinNote}</span>
+            </p>
           </section>
         </div>
 

@@ -33,7 +33,7 @@ function pinElement(p: MapPoint, purpose: Purpose, locale: Locale) {
   el.className = 'price-pin';
   el.dataset.purpose = purpose;
   el.dataset.promoted = String(p.promoted);
-  el.dataset.approx = String(p.precision === 'approximate');
+  el.dataset.verified = String(p.verified);
   el.textContent = formatPriceShort(p.price, locale);
   return el;
 }

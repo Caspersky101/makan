@@ -87,7 +87,11 @@ export function ListingCard({ card, locale, active, onHover }: {
         <p className="flex items-center gap-1 truncate text-[12.5px] text-muted">
           <Icon name="pin" size={14} className="shrink-0" />
           <span className="truncate">{locationLine(card, locale)}</span>
-          {card.precision === 'approximate' && <span className="shrink-0 text-[11px]">· {t.approx}</span>}
+          {card.verifiedOnSite && (
+            <span className="inline-flex shrink-0 items-center gap-0.5 text-[11.5px] font-medium text-verified" title={t.verifiedOnSiteHint}>
+              <Icon name="verified" size={13} />{t.verifiedOnSite}
+            </span>
+          )}
         </p>
         <Specs card={card} locale={locale} />
         <Badges card={card} locale={locale} />

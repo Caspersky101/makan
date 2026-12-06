@@ -74,3 +74,17 @@ pnpm test        # unit tests + API integration tests (uses TEST_DATABASE_URL, s
 
 Edit `packages/db/src/schema/*`, then `pnpm db:generate` (also fixes drizzle-kit's quoting of
 PostGIS types) and `pnpm db:migrate`.
+
+## Phase 2 — accounts & publishing (done)
+
+- **Sign-in:** phone number + 6-digit SMS code (no passwords). In development the code is shown on screen
+  (`AUTH_DEV_OTP=1`); production needs `AUTH_JWT_SECRET`, `AUTH_OTP_PEPPER` and an SMS provider.
+- **Account types:** owner, broker, real-estate company, developer (companies get an organization, pending verification).
+- **"حط وحدتك" wizard** (`/ar/add`): type → exact building pin (map moves under a fixed pin, launch areas only)
+  → details → price & payment → photos → review & submit for review.
+- **Location policy:** the public pin is always the exact building. The unit number is never public; the floor can be hidden.
+- **"متوثقة من المكان":** granted when the phone's GPS (≤100 m accuracy) is within max(50 m, accuracy) of the pin.
+- **Photos:** re-encoded to WebP with thumbnails; EXIF/GPS metadata is removed. Stored on local disk in `.data/media`
+  (S3-compatible storage plugs in behind the same interface).
+- **My listings** (`/ar/account/listings`): drafts, in review, live, paused; pause/resume, sold/rented, withdraw, archive.
+- Until the moderation dashboard (phase 3): `pnpm dev:approve [REF]` approves pending listings (refuses production).

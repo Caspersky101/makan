@@ -7,7 +7,8 @@
     "dev": "tsx watch src/server.ts",
     "start": "tsx src/server.ts",
     "typecheck": "tsc",
-    "test": "vitest run"
+    "test": "vitest run",
+    "approve": "tsx src/scripts/dev-approve.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",

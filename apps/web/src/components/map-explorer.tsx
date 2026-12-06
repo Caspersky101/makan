@@ -17,6 +17,7 @@ import { SearchBox, type SearchPick } from './search-box';
 import { FiltersSheet } from './filters-sheet';
 import { ListingCard } from './listing-card';
 import { Icon, Logo } from './icons';
+import { AddUnitButton, UserMenu } from './user-menu';
 
 const MAPS_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? '';
 const MAP_ID = process.env.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID || 'DEMO_MAP_ID';
@@ -189,11 +190,9 @@ function Explorer({ locale, initial, categories }: { locale: Locale; initial: Se
             <Link href={`/${otherLocale}?${toPageParams(state).toString()}`} className="hidden h-10 items-center gap-1.5 rounded-full px-3 text-sm hover:bg-sand-100 sm:inline-flex">
               <Icon name="globe" size={18} />{t.language}
             </Link>
-            <button type="button" disabled title={t.comingSoon}
-              className="hidden h-10 items-center gap-1.5 rounded-full bg-brand-700 px-4 text-sm font-semibold text-white opacity-90 md:inline-flex">
-              <Icon name="plus" size={18} />{t.addListing}
-              <span className="rounded-full bg-white/20 px-1.5 text-[10px]">{t.comingSoon}</span>
-            </button>
+            <span className="hidden md:inline-flex"><AddUnitButton locale={locale} /></span>
+            <span className="md:hidden"><AddUnitButton locale={locale} compact /></span>
+            <UserMenu locale={locale} />
           </div>
         </div>
 

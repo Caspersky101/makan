@@ -62,7 +62,22 @@ body { @apply bg-sand-50 text-ink antialiased; }
 .price-pin[data-purpose='daily'] { --pin: var(--color-daily); }
 .price-pin[data-promoted='true'] { --pin: var(--color-promo); color: var(--color-ink); z-index: 2; }
 .price-pin[data-promoted='true']::before { content: '★ '; }
-.price-pin[data-approx='true'] { outline: 2px dashed rgb(255 255 255 / 0.9); outline-offset: -4px; }
+.price-pin[data-verified='true']:not([data-promoted='true'])::before {
+  /* "Verified on site": a small green check on the pin's corner. */
+  content: '✓';
+  position: absolute;
+  top: -6px;
+  inset-inline-end: -6px;
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 999px;
+  background: var(--color-verified);
+  border: 2px solid #fff;
+  font: 700 8px/1 var(--font-sans);
+  color: #fff;
+}
 .price-pin[data-selected='true'] { --pin: var(--color-ink); color: #fff; transform: scale(1.12); z-index: 3; }
 .price-pin:hover { transform: scale(1.08); }
 
