@@ -1,0 +1,81 @@
+import { sql } from 'drizzle-orm';
+import { z } from 'zod';
+import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { listQuerySchema, type ListResponse, type ListingDetails } from '@makan/shared';
+import { listingWhere } from '../lib/filters-sql';
+import { cardCols, loadLocationRefs, mediaUrl, ORDER_BY, toCard } from '../lib/cards';
+
+const localeQuery = z.object({ locale: z.enum(['ar', 'en']).default('ar') });
+const refParams = z.object({ ref: z.string().regex(/^[A-Z]{1,3}-\d{3,10}$/) });
+
+export const listingRoutes: FastifyPluginAsyncZod = async (app) => {
+  app.get('/v1/listings', {
+    schema: { tags: ['listings'], summary: 'Search listings (list view)', querystring: listQuerySchema.merge(localeQuery) },
+  }, async (req): Promise<ListResponse> => {
+    const q = req.query;
+    const where = listingWhere(q, q.bbox);
+    const [{ total }] = (await app.db.execute(sql`SELECT count(*)::int AS total FROM listings l WHERE ${where}`)) as unknown as [{ total: number }];
+    const rows = (await app.db.execute(sql`
+      SELECT ${cardCols} FROM listings l JOIN property_categories c ON c.id = l.category_id
+      WHERE ${where} ORDER BY ${ORDER_BY[q.sort]!}, l.id
+      LIMIT ${q.pageSize} OFFSET ${(q.page - 1) * q.pageSize}`)) as unknown as Record<string, any>[];
+    const locs = await loadLocationRefs(app.db, rows);
+    return { total, page: q.page, pageSize: q.pageSize, items: rows.map((r) => toCard(r, locs, q.locale)) };
+  });
+
+  app.get('/v1/listings/:ref', {
+    schema: { tags: ['listings'], summary: 'Listing details (public: never includes the exact pin of approximate listings)', params: refParams, querystring: localeQuery },
+  }, async (req, reply): Promise<ListingDetails | undefined> => {
+    const rows = (await app.db.execute(sql`
+      SELECT ${cardCols}, l.description, l.price_negotiable, l.land_area_m2::float8 AS land_area_m2, l.garden_m2::float8 AS garden_m2,
+        l.floor, l.total_floors, l.view, l.legal_status, l.maintenance_fee_egp::float8 AS maintenance_fee,
+        l.monthly_installment_egp::float8 AS monthly_installment, l.down_payment_pct::float8 AS down_payment_pct,
+        l.utilities, l.attributes, l.street_name, l.views_count, l.allow_chat,
+        l.contact_phone IS NOT NULL AS has_phone, l.contact_whatsapp IS NOT NULL AS has_whatsapp,
+        u.name AS user_name, u.account_type, o.name_ar AS org_name_ar, o.name_en AS org_name_en, o.type AS org_type,
+        coalesce(o.verification_status = 'verified', bp.verification_status = 'verified', false) AS verified
+      FROM listings l JOIN property_categories c ON c.id = l.category_id
+      JOIN users u ON u.id = l.owner_user_id
+      LEFT JOIN organizations o ON o.id = l.organization_id
+      LEFT JOIN broker_profiles bp ON bp.user_id = u.id
+      WHERE l.ref_code = ${req.params.ref} AND l.status IN ('active', 'sold', 'rented') AND l.deleted_at IS NULL`)) as unknown as Record<string, any>[];
+    const r = rows[0];
+    if (!r) return reply.code(404).send({ error: 'not_found' }) as never;
+    const locale = req.query.locale;
+    const [locs, amen, media] = await Promise.all([
+      loadLocationRefs(app.db, [r]),
+      app.db.execute(sql`SELECT a.slug, a.name_ar AS "nameAr", a.name_en AS "nameEn" FROM listing_amenities la JOIN amenities a ON a.id = la.amenity_id WHERE la.listing_id = ${r.id} ORDER BY a.sort`),
+      app.db.execute(sql`SELECT kind, storage_key, width, height FROM listing_media WHERE listing_id = ${r.id} AND status = 'ready' ORDER BY sort`),
+    ]);
+    const card = toCard(r, locs, locale);
+    const orgName = locale === 'en' ? r.org_name_en ?? r.org_name_ar : r.org_name_ar;
+    return {
+      ...card,
+      description: r.description, priceNegotiable: r.price_negotiable, landAreaM2: r.land_area_m2, gardenM2: r.garden_m2,
+      floor: r.floor, totalFloors: r.total_floors, view: r.view, legalStatus: r.legal_status,
+      maintenanceFee: r.maintenance_fee, monthlyInstallment: r.monthly_installment, downPaymentPct: r.down_payment_pct,
+      utilities: r.utilities, attributes: r.attributes, streetName: r.street_name, viewsCount: r.views_count,
+      amenities: amen as unknown as ListingDetails['amenities'],
+      media: (media as unknown as Record<string, any>[]).map((m) => ({ kind: m.kind, url: mediaUrl(m.storage_key), width: m.width, height: m.height })),
+      advertiser: {
+        kind: r.org_type ?? (r.account_type === 'broker' ? 'broker' : 'individual'),
+        name: orgName ?? r.user_name, verified: r.verified,
+      },
+      contact: { phone: r.has_phone, whatsapp: r.has_whatsapp, chat: r.allow_chat },
+    };
+  });
+
+  /** Reveal the advertiser's numbers. Logged as a lead (per channel). */
+  app.post('/v1/listings/:ref/contact', {
+    schema: { tags: ['listings'], summary: 'Reveal contact numbers and record a lead', params: refParams, body: z.object({ channel: z.enum(['call', 'whatsapp']) }) },
+  }, async (req, reply) => {
+    const rows = (await app.db.execute(sql`
+      SELECT id, contact_phone, contact_whatsapp FROM listings
+      WHERE ref_code = ${req.params.ref} AND status = 'active' AND deleted_at IS NULL`)) as unknown as Record<string, any>[];
+    const r = rows[0];
+    if (!r) return reply.code(404).send({ error: 'not_found' });
+    await app.db.execute(sql`INSERT INTO leads (id, listing_id, channel) VALUES (gen_random_uuid(), ${r.id}, ${req.body.channel})`);
+    await app.db.execute(sql`UPDATE listings SET leads_count = leads_count + 1 WHERE id = ${r.id}`);
+    return { phone: r.contact_phone, whatsapp: r.contact_whatsapp };
+  });
+};
