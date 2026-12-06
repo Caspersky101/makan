@@ -1,30 +1,33 @@
 @import 'tailwindcss';
-@import '@fontsource/ibm-plex-sans-arabic/400.css';
-@import '@fontsource/ibm-plex-sans-arabic/500.css';
-@import '@fontsource/ibm-plex-sans-arabic/600.css';
-@import '@fontsource/ibm-plex-sans-arabic/700.css';
+@import '@fontsource/readex-pro/400.css';
+@import '@fontsource/readex-pro/500.css';
+@import '@fontsource/readex-pro/600.css';
+@import '@fontsource/readex-pro/700.css';
 
 /*
- * Brand tokens — "Makan" working identity: Nile teal + warm sand, terracotta for holiday stays.
- * Deliberately distinct from the reference platform's green identity.
+ * Makan (مكان) brand tokens.
+ * Makan blue on the pin and buttons (pops against Google's beige/green/light-blue map),
+ * night ink for text and dark surfaces, gold for paid/featured, green for verification.
+ * Purpose colours differ in lightness as well as hue, so they stay distinguishable.
  */
 @theme {
-  --font-sans: 'IBM Plex Sans Arabic', system-ui, sans-serif;
-  --color-brand-50: #f1f8fa;
-  --color-brand-100: #dcedf2;
-  --color-brand-200: #b5dbe5;
-  --color-brand-500: #12809e;
-  --color-brand-600: #0e6680;
-  --color-brand-700: #0b4f63;
-  --color-brand-900: #062f3c;
-  --color-sand-50: #fbfaf7;
-  --color-sand-100: #f4f0e8;
-  --color-sand-200: #e8e0d0;
-  --color-ink: #1b2529;
-  --color-muted: #5d6b70;
-  --color-rent: #5b4bb7;
-  --color-daily: #c8643a;
-  --color-promo: #e3a23a;
+  --font-sans: 'Readex Pro', system-ui, sans-serif;
+  --color-brand-50: #f4f2ff;
+  --color-brand-100: #e6e3ff;
+  --color-brand-200: #ccc6ff;
+  --color-brand-500: #6a5cff;
+  --color-brand-600: #4b3bff;
+  --color-brand-700: #4b3bff;
+  --color-brand-900: #100f26;
+  --color-sand-50: #f8f7fc;
+  --color-sand-100: #efedf7;
+  --color-sand-200: #e0ddee;
+  --color-ink: #100f26;
+  --color-muted: #5e5b7a;
+  --color-rent: #0b7f73;
+  --color-daily: #d2602a;
+  --color-promo: #ffb547;
+  --color-verified: #1f9a5e;
 }
 
 html, body { height: 100%; }
@@ -34,8 +37,8 @@ body { @apply bg-sand-50 text-ink antialiased; }
 .price-pin {
   --pin: var(--color-brand-700);
   position: relative;
-  padding: 3px 8px;
-  border-radius: 999px;
+  padding: 4px 9px;
+  border-radius: 10px;
   background: var(--pin);
   color: #fff;
   font: 600 12px/1.35 var(--font-sans);
@@ -70,11 +73,11 @@ body { @apply bg-sand-50 text-ink antialiased; }
   height: 36px;
   padding: 0 6px;
   border-radius: 999px;
-  background: var(--color-brand-700);
+  background: var(--color-ink);
   color: #fff;
   font: 700 13px/1 var(--font-sans);
-  border: 3px solid rgb(255 255 255 / 0.85);
-  box-shadow: 0 0 0 6px rgb(11 79 99 / 0.18), 0 2px 6px rgb(0 0 0 / 0.25);
+  border: 3px solid var(--color-brand-600);
+  box-shadow: 0 0 0 6px rgb(75 59 255 / 0.2), 0 2px 6px rgb(0 0 0 / 0.25);
   cursor: pointer;
 }
 .cluster-pin[data-size='m'] { min-width: 42px; height: 42px; }

@@ -12,8 +12,13 @@ export const bboxEnvelope = (b: BBox) =>
  * WHERE clause for public listing searches (alias `l`). Only active, non-deleted listings.
  * Used identically by the map, the list and (later) saved-search alerts.
  */
+/** Listing `l` lies in an area that is open (launched) for the public. */
+export const inLaunchedArea = sql`EXISTS (
+  SELECT 1 FROM locations la WHERE la.launched
+    AND la.id IN (l.governorate_id, l.city_id, l.district_id, l.compound_id))`;
+
 export function listingWhere(f: ListingFilters, bbox?: BBox): SQL {
-  const c: SQL[] = [sql`l.status = 'active'`, sql`l.deleted_at IS NULL`, sql`l.purpose = ${f.purpose}`];
+  const c: SQL[] = [sql`l.status = 'active'`, sql`l.deleted_at IS NULL`, sql`l.purpose = ${f.purpose}`, inLaunchedArea];
   if (bbox) c.push(sql`ST_Intersects(l.display_location, ${bboxEnvelope(bbox)})`);
   if (f.categories?.length) {
     c.push(sql`l.category_id IN (SELECT id FROM property_categories WHERE slug IN (${sql.join(f.categories.map((s) => sql`${s}`), sql`, `)}))`);

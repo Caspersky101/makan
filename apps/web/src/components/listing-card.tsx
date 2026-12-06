@@ -5,8 +5,8 @@ import { categoryIcon, Icon } from './icons';
 
 const tone: Record<string, string> = {
   sale: 'from-brand-100 to-brand-200 text-brand-700',
-  rent: 'from-[#ebe8fa] to-[#d8d2f3] text-rent',
-  daily: 'from-[#fbe9df] to-[#f5d2bf] text-daily',
+  rent: 'from-[#e3f4f1] to-[#c5e8e2] text-rent',
+  daily: 'from-[#fcebe2] to-[#f6d3c0] text-daily',
 };
 
 /** Photo, or an illustrated placeholder while listings have no photos (demo data). */

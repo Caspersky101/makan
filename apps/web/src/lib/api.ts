@@ -22,6 +22,7 @@ export const api = {
   list: (qs: string, signal?: AbortSignal) => get<ListResponse>(`/v1/listings?${qs}`, { signal }),
   listing: (ref: string, locale: string) => get<ListingDetails>(`/v1/listings/${encodeURIComponent(ref)}?locale=${locale}`, { cache: 'no-store' }),
   searchLocations: (q: string, signal?: AbortSignal) => get<LocationSearchResult[]>(`/v1/locations/search?q=${encodeURIComponent(q)}&limit=6`, { signal }),
+  launchAreas: () => get<LocationSearchResult[]>(`/v1/locations/launch-areas`),
   location: (id: string) => get<LocationSearchResult>(`/v1/locations/${id}`),
   boundaries: (b: BBox, zoom: number, signal?: AbortSignal) =>
     get<BoundaryFeatureCollection>(`/v1/locations/boundaries?bbox=${bboxParam(b)}&zoom=${Math.floor(zoom)}`, { signal }),

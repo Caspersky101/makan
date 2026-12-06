@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { listQuerySchema, type ListResponse, type ListingDetails } from '@makan/shared';
-import { listingWhere } from '../lib/filters-sql';
+import { inLaunchedArea, listingWhere } from '../lib/filters-sql';
 import { cardCols, loadLocationRefs, mediaUrl, ORDER_BY, toCard } from '../lib/cards';
 
 const localeQuery = z.object({ locale: z.enum(['ar', 'en']).default('ar') });
@@ -38,7 +38,7 @@ export const listingRoutes: FastifyPluginAsyncZod = async (app) => {
       JOIN users u ON u.id = l.owner_user_id
       LEFT JOIN organizations o ON o.id = l.organization_id
       LEFT JOIN broker_profiles bp ON bp.user_id = u.id
-      WHERE l.ref_code = ${req.params.ref} AND l.status IN ('active', 'sold', 'rented') AND l.deleted_at IS NULL`)) as unknown as Record<string, any>[];
+      WHERE l.ref_code = ${req.params.ref} AND l.status IN ('active', 'sold', 'rented') AND l.deleted_at IS NULL AND ${inLaunchedArea}`)) as unknown as Record<string, any>[];
     const r = rows[0];
     if (!r) return reply.code(404).send({ error: 'not_found' }) as never;
     const locale = req.query.locale;
@@ -70,8 +70,8 @@ export const listingRoutes: FastifyPluginAsyncZod = async (app) => {
     schema: { tags: ['listings'], summary: 'Reveal contact numbers and record a lead', params: refParams, body: z.object({ channel: z.enum(['call', 'whatsapp']) }) },
   }, async (req, reply) => {
     const rows = (await app.db.execute(sql`
-      SELECT id, contact_phone, contact_whatsapp FROM listings
-      WHERE ref_code = ${req.params.ref} AND status = 'active' AND deleted_at IS NULL`)) as unknown as Record<string, any>[];
+      SELECT l.id, l.contact_phone, l.contact_whatsapp FROM listings l
+      WHERE l.ref_code = ${req.params.ref} AND l.status = 'active' AND l.deleted_at IS NULL AND ${inLaunchedArea}`)) as unknown as Record<string, any>[];
     const r = rows[0];
     if (!r) return reply.code(404).send({ error: 'not_found' });
     await app.db.execute(sql`INSERT INTO leads (id, listing_id, channel) VALUES (gen_random_uuid(), ${r.id}, ${req.body.channel})`);

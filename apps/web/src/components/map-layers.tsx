@@ -155,8 +155,8 @@ export function BoundaryLayer({ data, activeId, onPick }: {
     map.data.setStyle((f) => {
       const active = f.getProperty('id') === activeId;
       return {
-        fillColor: '#12809e', fillOpacity: active ? 0.16 : 0.06,
-        strokeColor: '#0b4f63', strokeOpacity: 0.85, strokeWeight: active ? 2.5 : 1.5, zIndex: 0, clickable: true,
+        fillColor: '#4b3bff', fillOpacity: active ? 0.16 : 0.06,
+        strokeColor: '#4b3bff', strokeOpacity: 0.85, strokeWeight: active ? 2.5 : 1.5, zIndex: 0, clickable: true,
       };
     });
   }, [map, activeId]);

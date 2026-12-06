@@ -8,7 +8,7 @@
     "./schema": "./src/schema/index.ts"
   },
   "scripts": {
-    "generate": "drizzle-kit generate && node scripts/fix-geo-types.mjs",
+    "generate": "sh -c 'drizzle-kit generate \"$@\" && node scripts/fix-geo-types.mjs' --",
     "migrate": "tsx src/scripts/migrate.ts",
     "set-env": "tsx src/scripts/set-env.ts",
     "typecheck": "tsc"

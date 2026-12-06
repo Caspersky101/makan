@@ -41,9 +41,9 @@ function staticMapUrl(l: ListingDetails) {
       const a = (i / 24) * 2 * Math.PI;
       return `${(l.lat + (600 * Math.cos(a)) / 111_320).toFixed(5)},${(l.lng + (600 * Math.sin(a)) / (111_320 * Math.cos((l.lat * Math.PI) / 180))).toFixed(5)}`;
     });
-    p.append('path', `color:0x0b4f63cc|weight:2|fillcolor:0x12809e33|${pts.join('|')}`);
+    p.append('path', `color:0x4b3bffcc|weight:2|fillcolor:0x4b3bff33|${pts.join('|')}`);
   } else {
-    p.append('markers', `color:0x0b4f63|${l.lat},${l.lng}`);
+    p.append('markers', `color:0x4b3bff|${l.lat},${l.lng}`);
   }
   return `https://maps.googleapis.com/maps/api/staticmap?${p}`;
 }

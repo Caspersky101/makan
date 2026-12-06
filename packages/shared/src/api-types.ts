@@ -106,6 +106,8 @@ export interface LocationSearchResult extends LocationRef {
   lng: number;
   bounds: { west: number; south: number; east: number; north: number } | null;
   listingCount: number;
+  /** Open for browsing (itself, an enclosing area, or an area inside it is launched). */
+  launched: boolean;
 }
 
 export interface CategoryDto {

@@ -31,7 +31,7 @@ export const mapRoutes: FastifyPluginAsyncZod = async (app) => {
     const [{ total }] = (await app.db.execute(sql`SELECT count(*)::int AS total FROM listings l WHERE ${where}`)) as unknown as [{ total: number }];
 
     let res: MapResponse;
-    if (total <= POINTS_THRESHOLD || q.zoom >= 17) {
+    if (total <= app.mapPointsThreshold || q.zoom >= 17) {
       const rows = (await app.db.execute(sql`
         SELECT ${pointCols} FROM listings l JOIN property_categories c ON c.id = l.category_id
         WHERE ${where} ORDER BY promoted DESC, l.published_at DESC LIMIT ${MAX_POINTS}`)) as unknown as Omit<MapPoint, 'type'>[];

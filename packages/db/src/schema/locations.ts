@@ -26,6 +26,8 @@ export const locations = pgTable('locations', {
   listingCountCache: integer('listing_count_cache').notNull().default(0),
   sort: smallint('sort').notNull().default(0),
   isActive: boolean('is_active').notNull().default(true),
+  /** Open for browsing and publishing. Applies to this location and everything inside it. */
+  launched: boolean('launched').notNull().default(false),
   isDemo: boolean('is_demo').notNull().default(false),
   ...timestamps,
 }, (t) => [

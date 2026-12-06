@@ -16,6 +16,13 @@ export interface RefLocation {
   children?: RefLocation[];
 }
 
+/**
+ * Launch areas: the only places open for browsing and publishing at launch.
+ * Applied ONCE when a database is first seeded; after that, admins open or close areas
+ * (locations.launched) and re-seeding never overrides their choice.
+ */
+export const INITIAL_LAUNCH_AREAS = ['new-cairo', 'sheikh-zayed', 'maadi', 'heliopolis', 'nasr-city', 'zamalek'] as const;
+
 export const GOVERNORATES: RefLocation[] = [
   {
     slug: 'cairo', nameAr: 'القاهرة', nameEn: 'Cairo', center: [30.0444, 31.2357],

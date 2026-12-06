@@ -1,6 +1,6 @@
 # Makan (مكان) — Egyptian real estate platform
 
-> Working codename. Map-first property search for Egypt: sale, rent, and holiday/daily rentals.
+> Brand: [`docs/BRAND.md`](docs/BRAND.md). Map-first property search for Egypt: sale, rent, and holiday/daily rentals.
 > Architecture and plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Status
@@ -41,6 +41,12 @@ Open http://localhost:3000 (redirects to `/ar`). API docs: http://localhost:4000
 **Google Maps:** without `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` the map runs in Google's development
 mode (watermark, darker tiles). Add a browser key restricted to your domains and a Map ID
 (`NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID`) for a normal map.
+
+## Launch areas
+
+Only launched areas are public (map, list, details, contact). Initially: New Cairo, Sheikh Zayed,
+Maadi, Heliopolis, Nasr City, Zamalek — set once by the reference seed, then managed through
+`locations.launched` (admin screen in phase 3). Search shows other areas as "coming soon".
 
 ## Data rules
 

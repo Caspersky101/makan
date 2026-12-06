@@ -40,13 +40,13 @@ export function categoryIcon(group: string, slug: string): IconName {
   return ({ commercial: 'store', administrative: 'briefcase', medical: 'stethoscope', land: 'land', hospitality: 'umbrella' } as Record<string, IconName>)[group] ?? 'building';
 }
 
-/** Original brand mark: a map pin whose cut-out is an arch (mashrabiya-style doorway). */
-export function Logo({ size = 32 }: { size?: number }) {
+/** Makan brand mark: an arched doorway (Egyptian building entrance) with a gold pin dot above. */
+export function Logo({ size = 32, dark = false }: { size?: number; dark?: boolean }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden>
-      <path d="M20 38s13-11.6 13-22A13 13 0 0 0 7 16c0 10.4 13 22 13 22Z" fill="var(--color-brand-700)" />
-      <path d="M15 24v-7a5 5 0 0 1 10 0v7Z" fill="var(--color-sand-100)" />
-      <circle cx="20" cy="17" r="1.4" fill="var(--color-daily)" />
+    <svg width={size} height={size} viewBox="0 0 96 96" aria-hidden>
+      <rect x="14" y="8" width="68" height="80" rx="34" fill="var(--color-brand-600)" />
+      <path d="M34 88V52a14 14 0 0 1 28 0v36Z" fill={dark ? 'var(--color-ink)' : '#fff'} />
+      <circle cx="48" cy="30" r="7" fill="var(--color-promo)" />
     </svg>
   );
 }

@@ -1,0 +1,1 @@
+ALTER TABLE "locations" ADD COLUMN "launched" boolean DEFAULT false NOT NULL;

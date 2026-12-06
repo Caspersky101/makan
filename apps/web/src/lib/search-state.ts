@@ -20,8 +20,8 @@ export interface SearchState {
   camera?: Camera;
 }
 
-/** Cairo-centred default view. */
-export const DEFAULT_CAMERA: Camera = { lat: 30.03, lng: 31.32, zoom: 11 };
+/** Default view: the launch areas, from Sheikh Zayed in the west to New Cairo in the east. */
+export const DEFAULT_CAMERA: Camera = { lat: 30.04, lng: 31.24, zoom: 10.6 };
 
 export function parseSearchState(params: URLSearchParams | Record<string, string | string[] | undefined>): SearchState {
   const getter = params instanceof URLSearchParams

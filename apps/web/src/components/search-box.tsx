@@ -27,6 +27,8 @@ export function SearchBox({ locale, onPick, biasBounds }: {
   const [ours, setOurs] = useState<LocationSearchResult[]>([]);
   const [google, setGoogle] = useState<google.maps.places.AutocompleteSuggestion[]>([]);
   const [active, setActive] = useState(0);
+  const [areas, setAreas] = useState<LocationSearchResult[]>([]);
+  useEffect(() => { api.launchAreas().then(setAreas).catch(() => {}); }, []);
   const token = useRef<google.maps.places.AutocompleteSessionToken | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
 
@@ -58,16 +60,19 @@ export function SearchBox({ locale, onPick, biasBounds }: {
     return () => document.removeEventListener('mousedown', close);
   }, []);
 
-  const total = ours.length + google.length;
+  const showingAreas = !q.trim();
+  const ourList = showingAreas ? areas : ours;
+  const total = ourList.length + google.length;
   const choose = async (index: number) => {
     setOpen(false);
-    if (index < ours.length) {
-      const loc = ours[index]!;
+    if (index < ourList.length) {
+      const loc = ourList[index]!;
+      if (!loc.launched) return;
       setQ(locale === 'ar' ? loc.nameAr : loc.nameEn);
       onPick({ kind: 'location', location: loc });
       return;
     }
-    const s = google[index - ours.length]?.placePrediction;
+    const s = google[index - ourList.length]?.placePrediction;
     if (!s) return;
     const place = s.toPlace();
     await place.fetchFields({ fields: ['displayName', 'location', 'viewport'] });
@@ -105,10 +110,11 @@ export function SearchBox({ locale, onPick, biasBounds }: {
 
       {open && total > 0 && (
         <ul role="listbox" className="absolute inset-x-0 top-12 z-30 max-h-96 overflow-auto rounded-2xl border border-sand-200 bg-white py-1 shadow-xl">
-          {ours.map((r, i) => (
-            <li key={r.id} role="option" aria-selected={i === active}>
-              <button type="button" onMouseEnter={() => setActive(i)} onClick={() => void choose(i)}
-                className={`flex w-full items-start gap-3 px-4 py-2.5 text-start ${i === active ? 'bg-brand-50' : ''}`}>
+          {showingAreas && <li className="px-4 pb-1 pt-2 text-[11px] font-medium text-muted">{t.launchAreas}</li>}
+          {ourList.map((r, i) => (
+            <li key={r.id} role="option" aria-selected={i === active} aria-disabled={!r.launched}>
+              <button type="button" onMouseEnter={() => setActive(i)} onClick={() => void choose(i)} disabled={!r.launched}
+                className={`flex w-full items-start gap-3 px-4 py-2.5 text-start disabled:cursor-default disabled:opacity-60 ${i === active && r.launched ? 'bg-brand-50' : ''}`}>
                 <Icon name="pin" className="mt-0.5 shrink-0 text-brand-600" size={18} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{locale === 'ar' ? r.nameAr : r.nameEn}</span>
@@ -116,7 +122,9 @@ export function SearchBox({ locale, onPick, biasBounds }: {
                     {[label('level', r.level, locale), (locale === 'ar' ? r.contextAr : r.contextEn).split(locale === 'ar' ? '، ' : ', ').slice(1).join(locale === 'ar' ? '، ' : ', ')].filter(Boolean).join(' · ')}
                   </span>
                 </span>
-                {r.listingCount > 0 && <span className="shrink-0 rounded-full bg-sand-100 px-2 py-0.5 text-xs text-muted">{r.listingCount}</span>}
+                {!r.launched
+                  ? <span className="shrink-0 rounded-full bg-sand-100 px-2 py-0.5 text-xs text-muted">{t.comingSoon}</span>
+                  : r.listingCount > 0 && <span className="shrink-0 rounded-full bg-brand-50 px-2 py-0.5 text-xs text-brand-700">{r.listingCount}</span>}
               </button>
             </li>
           ))}
@@ -124,7 +132,7 @@ export function SearchBox({ locale, onPick, biasBounds }: {
             <li className="border-t border-sand-100 px-4 pb-1 pt-2 text-[11px] font-medium text-muted">{t.googleFallback}</li>
           )}
           {google.map((s, j) => {
-            const i = ours.length + j;
+            const i = ourList.length + j;
             return (
               <li key={s.placePrediction!.placeId} role="option" aria-selected={i === active}>
                 <button type="button" onMouseEnter={() => setActive(i)} onClick={() => void choose(i)}

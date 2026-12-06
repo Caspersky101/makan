@@ -12,6 +12,8 @@ const resultCols = sql`
   CASE WHEN l.boundary IS NOT NULL THEN json_build_object(
     'west', ST_XMin(l.boundary::geometry), 'south', ST_YMin(l.boundary::geometry),
     'east', ST_XMax(l.boundary::geometry), 'north', ST_YMax(l.boundary::geometry)) END AS bounds,
+  -- open if this place, a place around it, or a place inside it is launched
+  EXISTS (SELECT 1 FROM locations a WHERE a.launched AND (l.path <@ a.path OR a.path <@ l.path)) AS launched,
   p1.name_ar AS p1_ar, p1.name_en AS p1_en, p2.name_ar AS p2_ar, p2.name_en AS p2_en, p3.name_ar AS p3_ar, p3.name_en AS p3_en`;
 const parentJoins = sql`
   LEFT JOIN locations p1 ON p1.id = l.parent_id
@@ -26,7 +28,7 @@ function toResult(r: Record<string, any>): LocationSearchResult {
   };
   return {
     id: r.id, level: r.level, nameAr: r.nameAr, nameEn: r.nameEn, slug: r.slug, lat: r.lat, lng: r.lng,
-    bounds: r.bounds, listingCount: r.listingCount, contextAr: ctx('ar'), contextEn: ctx('en'),
+    bounds: r.bounds, listingCount: r.listingCount, contextAr: ctx('ar'), contextEn: ctx('en'), launched: r.launched,
   };
 }
 
@@ -57,6 +59,16 @@ export const locationRoutes: FastifyPluginAsyncZod = async (app) => {
         OR similarity(${nameAr}, ${q}) > 0.3 OR similarity(${nameEn}, ${q}) > 0.3)
       ORDER BY exact DESC, starts DESC, l.listing_count_cache DESC, score DESC, ${LEVEL_RANK}
       LIMIT ${req.query.limit}`)) as unknown as Record<string, any>[];
+    return rows.map(toResult);
+  });
+
+  app.get('/v1/locations/launch-areas', {
+    schema: { tags: ['locations'], summary: 'Areas currently open for browsing and publishing' },
+  }, async (_req, reply): Promise<LocationSearchResult[]> => {
+    reply.header('cache-control', 'public, max-age=300');
+    const rows = (await app.db.execute(sql`
+      SELECT ${resultCols} FROM locations l ${parentJoins}
+      WHERE l.launched AND l.is_active ORDER BY l.listing_count_cache DESC`)) as unknown as Record<string, any>[];
     return rows.map(toResult);
   });
 

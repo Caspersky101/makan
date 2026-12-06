@@ -11,7 +11,8 @@ const get = async <T,>(url: string) => {
   return { status: res.statusCode, body: res.json() as T };
 };
 
-beforeAll(async () => { app = await buildApp({ db }); });
+// Low threshold so the small test dataset still exercises server-side clustering.
+beforeAll(async () => { app = await buildApp({ db, mapPointsThreshold: 50 }); });
 afterAll(async () => { await app.close(); await client.end(); });
 
 const EGYPT = 'bbox=24.5,21.5,37.2,32';
@@ -121,6 +122,32 @@ describe('listing details', () => {
     expect(details.body).not.toMatch(/\+2013\d{8}/);
     const reveal = await app.inject({ method: 'POST', url: `/v1/listings/${ref}/contact`, payload: { channel: 'whatsapp' } });
     expect(reveal.json().whatsapp).toMatch(/^\+2013\d{8}$/);
+  });
+});
+
+describe('launch areas', () => {
+  it('only shows listings inside launched areas', async () => {
+    const outside = (await db.execute(sql`
+      SELECT l.ref_code FROM listings l WHERE l.status = 'active'
+        AND NOT EXISTS (SELECT 1 FROM locations x WHERE x.launched AND x.id IN (l.governorate_id, l.city_id, l.district_id, l.compound_id))
+      LIMIT 1`)) as unknown as [{ ref_code: string }];
+    expect(outside.length).toBe(1);
+    expect((await get(`/v1/listings/${outside[0].ref_code}`)).status).toBe(404);
+    const alex = await get<MapResponse>(`/v1/map/listings?bbox=29.7,31.0,30.2,31.4&zoom=11&purpose=sale`);
+    expect(alex.body.total).toBe(0);
+    const tagamoa = await get<MapResponse>(`/v1/map/listings?${NEW_CAIRO}&zoom=12&purpose=sale`);
+    expect(tagamoa.body.total).toBeGreaterThan(0);
+  });
+
+  it('lists the launch areas and flags search results', async () => {
+    const areas = await get<Array<{ nameEn: string }>>(`/v1/locations/launch-areas`);
+    expect(areas.body.map((a) => a.nameEn).sort()).toEqual(['Heliopolis', 'Maadi', 'Nasr City', 'New Cairo', 'Sheikh Zayed', 'Zamalek']);
+    const alex = await get<Array<{ launched: boolean }>>(`/v1/locations/search?q=${encodeURIComponent('الإسكندرية')}`);
+    expect(alex.body[0]!.launched).toBe(false);
+    const fifth = await get<Array<{ launched: boolean }>>(`/v1/locations/search?q=${encodeURIComponent('التجمع الخامس')}`);
+    expect(fifth.body[0]!.launched).toBe(true);
+    const cairo = await get<Array<{ nameEn: string; launched: boolean }>>(`/v1/locations/search?q=cairo`);
+    expect(cairo.body.find((r) => r.nameEn === 'Cairo')!.launched).toBe(true); // contains launched districts
   });
 });
 
