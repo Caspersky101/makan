@@ -62,6 +62,11 @@ export function UserMenu({ locale }: { locale: Locale }) {
           <Link href={`/${locale}/account/listings`} onClick={() => setOpen(false)} className="flex items-center gap-2.5 px-4 py-3 text-[14px] hover:bg-sand-50">
             <Icon name="list" size={18} />{t.myListings}
           </Link>
+          {['moderator', 'admin', 'super_admin'].includes(me.role) && (
+            <Link href={`/${locale}/admin`} onClick={() => setOpen(false)} className="flex items-center gap-2.5 px-4 py-3 text-[14px] hover:bg-sand-50">
+              <Icon name="verified" size={18} />{locale === 'ar' ? 'لوحة الإدارة' : 'Admin'}
+            </Link>
+          )}
           <Link href={`/${locale}/add`} onClick={() => setOpen(false)} className="flex items-center gap-2.5 px-4 py-3 text-[14px] hover:bg-sand-50">
             <Icon name="plus" size={18} />{getDict(locale).addListing}
           </Link>
