@@ -169,6 +169,10 @@ export interface SubmittableDraft {
   floor: number | null;
   photoCount: number;
   contactPhone: string | null;
+  streetName: string | null;
+  buildingNo: string | null;
+  /** Any truthy value: the on-site check passed for the current pin. */
+  verifiedOnSite: object | boolean | null;
 }
 
 /** The wizard step a problem belongs to, so the app can send the user straight there. */
@@ -188,6 +192,10 @@ export function publishIssues(d: SubmittableDraft): PublishIssue[] {
 
   if (!d.categoryAllowedPurposes.includes(d.purpose)) add('categorySlug', 'purpose_not_allowed', 'basics');
   if (!d.launched) add('location', 'outside_launch_area', 'location');
+
+  // address: building (or plot) number and street are required, so the review team can match the pin
+  if (!d.buildingNo?.trim()) add('buildingNo', 'required', 'details');
+  if ((d.streetName?.trim().length ?? 0) < 2) add('streetName', 'required', 'details');
 
   // details
   const area = f.landArea && !built ? d.landAreaM2 ?? d.areaM2 : d.areaM2;
@@ -215,6 +223,8 @@ export function publishIssues(d: SubmittableDraft): PublishIssue[] {
 
   if (d.photoCount < MIN_PHOTOS) add('photos', 'too_few', 'photos');
   if (!d.contactPhone) add('contactPhone', 'required', 'contact');
+  // Owners must list from the unit itself: the device has to be at the pin (see ON_SITE).
+  if (!d.verifiedOnSite) add('verifiedOnSite', 'not_verified', 'contact');
   return out;
 }
 

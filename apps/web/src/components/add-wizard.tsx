@@ -221,7 +221,7 @@ export function AddWizard({ locale, draftId }: { locale: Locale; draftId?: strin
           <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3">
             {idx > 0 && <Button variant="secondary" onClick={() => void go(STEPS[idx - 1]!)} disabled={busy}>{t.back}</Button>}
             {step === 'contact' ? (
-              <Button className="flex-1" loading={busy} onClick={() => void submit()} disabled={!declared || (!!draft?.issues.length && !Object.keys(pending).length)}>
+              <Button className="flex-1" loading={busy} onClick={() => void submit()} disabled={!declared || !draft?.verifiedOnSite || (!!draft?.issues.length && !Object.keys(pending).length)}>
                 {t.submit}
               </Button>
             ) : (
@@ -323,6 +323,23 @@ function DetailsStep({ t, locale, v, set, amenities }: { t: PublishDict; locale:
   const descLen = v.description.trim().length;
   return (
     <div className="space-y-5">
+      <Section title={t.addressTitle}>
+        <p className="-mt-2 text-[13px] leading-6 text-muted">{t.addressSub}</p>
+        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+          <Field label={t.buildingNo} hint={t.buildingNoHint} error={err('buildingNo')}>
+            <input value={v.buildingNo ?? ''} onChange={(e) => set({ buildingNo: e.target.value || null })} maxLength={20} className={inputCls} />
+          </Field>
+          <Field label={t.street} error={err('streetName')}>
+            <input value={v.streetName ?? ''} onChange={(e) => set({ streetName: e.target.value || null })} maxLength={120}
+              placeholder={t.streetPlaceholder} autoComplete="address-line1" className={inputCls} />
+          </Field>
+        </div>
+        {built && (
+          <Field label={t.unitNo} optional={t.optional} hint={<span className="inline-flex items-center gap-1"><Icon name="eye" size={13} />{t.unitNoNote}</span>}>
+            <input value={v.unitNo ?? ''} onChange={(e) => set({ unitNo: e.target.value || null })} maxLength={20} className={inputCls} />
+          </Field>
+        )}
+      </Section>
       <Section title={t.stepNames.details}>
         <div className="grid gap-4 sm:grid-cols-2">
           {(built || !f.landArea) && (
@@ -364,11 +381,6 @@ function DetailsStep({ t, locale, v, set, amenities }: { t: PublishDict; locale:
             </div>
             <Toggle checked={!v.showFloor} onChange={(hide) => set({ showFloor: !hide })} label={t.hideFloor} />
           </>
-        )}
-        {built && (
-          <Field label={t.unitNo} optional={t.optional} hint={<span className="inline-flex items-center gap-1"><Icon name="eye" size={13} />{t.unitNoNote}</span>}>
-            <input value={v.unitNo ?? ''} onChange={(e) => set({ unitNo: e.target.value || null })} maxLength={20} className={inputCls} />
-          </Field>
         )}
         {f.finishing && (
           <Field group label={t.finishing} optional={v.purpose !== 'sale' ? t.optional : undefined} error={err('finishing')}>
@@ -608,7 +620,7 @@ function ReviewStep({ t, locale, v, set, draft, onDraft, authFetch, goStep }: {
       </section>
 
       {/* on-site verification */}
-      <section className={`rounded-3xl p-5 ring-1 ${draft.verifiedOnSite ? 'bg-verified/5 ring-verified/30' : 'bg-white ring-sand-200'}`}>
+      <section id="verify" className={`rounded-3xl p-5 ring-1 ${draft.verifiedOnSite ? 'bg-verified/5 ring-verified/30' : 'bg-white ring-accent/40'}`}>
         <div className="flex items-start gap-3">
           <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${draft.verifiedOnSite ? 'bg-verified text-white' : 'bg-verified/10 text-verified'}`}><Icon name="verified" size={22} /></span>
           <div className="min-w-0 flex-1">
@@ -621,6 +633,7 @@ function ReviewStep({ t, locale, v, set, draft, onDraft, authFetch, goStep }: {
                     <Icon name="locate" size={18} />{t.verifyBtn}
                   </Button>
                   {verifyMsg && <p className="mt-2 text-[13px] text-red-600">{verifyMsg}</p>}
+                  <p className="mt-3 flex items-start gap-1.5 rounded-xl bg-sand-100 px-3 py-2 text-[12.5px] leading-5 text-ink/80"><Icon name="phone" size={14} className="mt-0.5 shrink-0" />{t.verifyFromPhone}</p>
                 </>}
           </div>
         </div>

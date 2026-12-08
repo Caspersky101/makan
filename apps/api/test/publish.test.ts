@@ -218,7 +218,7 @@ describe('publishing a unit', () => {
   it('saves wizard steps', async () => {
     const r = await call<MyListingDraft>('PATCH', `/v1/me/listings/${draft.id}`, {
       token, body: {
-        areaM2: 175, bedrooms: 3, bathrooms: 2, floor: 3, totalFloors: 7, showFloor: false, unitNo: '12',
+        areaM2: 175, bedrooms: 3, bathrooms: 2, floor: 3, totalFloors: 7, showFloor: false, unitNo: '12', buildingNo: '14', streetName: 'شارع التسعين الجنوبي',
         finishing: 'fully_finished', description: 'شقة بحري على شارع هادئ، قريبة من الجامعة الأمريكية والخدمات، ريسبشن كبير.',
         price: 7_800_000, paymentMethod: 'installments', downPayment: 2_000_000, installmentYears: 5,
         completionStatus: 'under_construction', deliveryDate: '2027-06', amenities: ['elevator', 'parking', 'not-a-real-amenity'],
@@ -227,7 +227,7 @@ describe('publishing a unit', () => {
     expect(r.status).toBe(200);
     expect(r.body).toMatchObject({ areaM2: 175, bedrooms: 3, showFloor: false, unitNo: '12', price: 7_800_000, deliveryDate: '2027-06-01' });
     expect(r.body.amenities.sort()).toEqual(['elevator', 'parking']);
-    expect(r.body.issues.map((i) => i.field)).toEqual(['photos']);
+    expect(r.body.issues.map((i) => i.field)).toEqual(['photos', 'verifiedOnSite']);
   });
 
   it('moving the pin out of the launch areas is refused', async () => {
@@ -238,7 +238,10 @@ describe('publishing a unit', () => {
   it('cannot be submitted while incomplete', async () => {
     const r = await call('POST', `/v1/me/listings/${draft.id}/submit`, { token, body: { ownerDeclaration: true } });
     expect(r.status).toBe(422);
-    expect(r.body.issues).toEqual([{ field: 'photos', code: 'too_few', step: 'photos' }]);
+    expect(r.body.issues).toEqual([
+      { field: 'photos', code: 'too_few', step: 'photos' },
+      { field: 'verifiedOnSite', code: 'not_verified', step: 'contact' },
+    ]);
   });
 
   it('uploads photos as WebP with a thumbnail and strips EXIF (incl. GPS)', async () => {
@@ -268,6 +271,15 @@ describe('publishing a unit', () => {
     const here = await call('POST', `/v1/me/listings/${draft.id}/verify-location`, { token, body: { lat: NEW_CAIRO_PIN.lat + 0.0002, lng: NEW_CAIRO_PIN.lng, accuracy: 12 } });
     expect(here.body.verified).toBe(true);
     expect(here.body.distanceM).toBeLessThanOrEqual(30);
+  });
+
+  it('moving the pin cancels the on-site check, so it has to be done again at the new building', async () => {
+    const moved = await call<MyListingDraft>('PATCH', `/v1/me/listings/${draft.id}`, { token, body: { lat: NEW_CAIRO_PIN.lat + 0.001, lng: NEW_CAIRO_PIN.lng } });
+    expect(moved.body.verifiedOnSite).toBeNull();
+    expect(moved.body.issues.map((i) => i.field)).toContain('verifiedOnSite');
+    await call('PATCH', `/v1/me/listings/${draft.id}`, { token, body: NEW_CAIRO_PIN });
+    const again = await call('POST', `/v1/me/listings/${draft.id}/verify-location`, { token, body: { ...NEW_CAIRO_PIN, accuracy: 12 } });
+    expect(again.body.verified).toBe(true);
   });
 
   it('submits for review, auto-titles, and records the status change', async () => {
@@ -319,7 +331,8 @@ describe('publishing a unit', () => {
     const t = await onboarded();
     const ready = async () => {
       const d = (await call<MyListingDraft>('POST', '/v1/me/listings', { token: t, body: { purpose: 'rent', categorySlug: 'apartment', ...NEW_CAIRO_PIN } })).body;
-      await call('PATCH', `/v1/me/listings/${d.id}`, { token: t, body: { areaM2: 120, bedrooms: 2, bathrooms: 1, floor: 2, furnishing: 'furnished', price: 30_000, description: 'شقة مفروشة بالكامل قريبة من الخدمات والمواصلات والجامعة' } });
+      await call('PATCH', `/v1/me/listings/${d.id}`, { token: t, body: { areaM2: 120, bedrooms: 2, bathrooms: 1, floor: 2, furnishing: 'furnished', price: 30_000, description: 'شقة مفروشة بالكامل قريبة من الخدمات والمواصلات والجامعة', buildingNo: '7', streetName: 'شارع النرجس' } });
+      await call('POST', `/v1/me/listings/${d.id}/verify-location`, { token: t, body: { ...NEW_CAIRO_PIN, accuracy: 10 } });
       await db.execute(sql`INSERT INTO listing_media (id, listing_id, storage_key, status) SELECT gen_random_uuid(), ${d.id}, 'x/' || g || '.webp', 'ready' FROM generate_series(1, 3) g`);
       return d.id;
     };

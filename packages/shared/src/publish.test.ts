@@ -21,6 +21,7 @@ const apartment: SubmittableDraft = {
   description: 'شقة واسعة على شارع رئيسي قريبة من الخدمات والمواصلات', price: 4_500_000, paymentMethod: 'cash',
   downPayment: null, installmentYears: null, completionStatus: 'ready', deliveryDate: null, finishing: 'fully_finished',
   furnishing: null, areaM2: 160, landAreaM2: null, bedrooms: 3, bathrooms: 2, floor: 4, photoCount: 5, contactPhone: '+201012345678',
+  streetName: 'شارع التسعين', buildingNo: '14', verifiedOnSite: true,
 };
 
 describe('publishIssues', () => {
@@ -41,6 +42,15 @@ describe('publishIssues', () => {
   it('flags too few photos, a missing phone and areas outside the launch zones', () => {
     const fields = publishIssues({ ...apartment, photoCount: 2, contactPhone: null, launched: false }).map((i) => i.field);
     expect(fields).toEqual(expect.arrayContaining(['photos', 'contactPhone', 'location']));
+  });
+
+  it('needs the building number, the street and an on-site check', () => {
+    const issues = publishIssues({ ...apartment, buildingNo: ' ', streetName: null, verifiedOnSite: null });
+    expect(issues).toEqual([
+      { field: 'buildingNo', code: 'required', step: 'details' },
+      { field: 'streetName', code: 'required', step: 'details' },
+      { field: 'verifiedOnSite', code: 'not_verified', step: 'contact' },
+    ]);
   });
 
   it('rents need furnishing, not payment terms', () => {

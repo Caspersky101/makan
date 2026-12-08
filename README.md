@@ -85,7 +85,11 @@ PostGIS types) and `pnpm db:migrate`.
 - **"حط وحدتك" wizard** (`/ar/add`): type → exact building pin (map moves under a fixed pin, launch areas only)
   → details → price & payment → photos → review & submit for review.
 - **Location policy:** the public pin is always the exact building. The unit number is never public; the floor can be hidden.
-- **"متوثقة من المكان":** granted when the phone's GPS (≤100 m accuracy) is within max(50 m, accuracy) of the pin.
+- **On-site check (required):** a listing can only be sent for review from the property: the phone's GPS (≤100 m accuracy)
+  must be within max(50 m, accuracy) of the pin. Moving the pin cancels the check. Owners can start on a computer and
+  verify from their phone at the property ("إعلاناتي" → continue). Every live listing shows "متوثقة من المكان".
+- **Address (required):** building (or villa/plot) number and street name. The public sees the street only; the review
+  team sees both, plus the private unit number.
 - **Photos:** re-encoded to WebP with thumbnails; EXIF/GPS metadata is removed. Stored on local disk in `.data/media`
   (S3-compatible storage plugs in behind the same interface).
 - **My listings** (`/ar/account/listings`): drafts, in review, live, paused; pause/resume, sold/rented, withdraw, archive.

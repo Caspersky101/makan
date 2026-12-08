@@ -77,8 +77,10 @@ async function submitted(token: string, opts: { description?: string; photos?: B
     token, body: {
       areaM2: 150, bedrooms: 3, bathrooms: 2, floor: 2, finishing: 'fully_finished', price: 6_500_000, paymentMethod: 'cash',
       completionStatus: 'ready', description: opts.description ?? 'شقة واسعة بحري في عمارة هادئة قريبة من الخدمات والمدارس والمواصلات.',
+      buildingNo: '14', streetName: 'شارع التسعين',
     },
   });
+  await call('POST', `/v1/me/listings/${d.id}/verify-location`, { token, body: { ...NEW_CAIRO_PIN, accuracy: 10 } });
   for (const p of opts.photos ?? [await noisePhoto(photoSeed++), await noisePhoto(photoSeed++), await noisePhoto(photoSeed++)]) await upload(token, d.id, p);
   const r = await call<MyListingDraft>('POST', `/v1/me/listings/${d.id}/submit`, { token, body: { ownerDeclaration: true } });
   expect(r.status).toBe(200);
@@ -138,7 +140,8 @@ describe('review', () => {
     expect(q.status).toBe(200);
     const item = q.body.items.find((i) => i.id === listing.id);
     expect(item).toMatchObject({ ref: listing.ref, status: 'pending_review', owner: { id: owner.id } });
-    expect(item.signals.map((s: any) => s.code)).toEqual(expect.arrayContaining(['contact_in_text', 'new_account', 'not_verified_on_site']));
+    expect(item.signals.map((s: any) => s.code)).toEqual(expect.arrayContaining(['contact_in_text', 'new_account']));
+    expect(item.verifiedOnSite).toBe(true); // required before submitting
     expect(item.signals[0].level).toBe('high');
     const all = await call<{ items: any[] }>('GET', '/v1/admin/listings?limit=100', { token: mod.token });
     const times = all.body.items.map((i) => i.submittedAt);
