@@ -9,8 +9,9 @@
 |---|---|
 | 0. Foundation | ✅ Monorepo, full PostGIS schema (45 tables), migrations, reference data, demo data with production guard |
 | 1. Map discovery | ✅ Map home, tabs, chips, filters, clustering, search this area, location search, compound outlines, map/list, listing details |
-| 2. Accounts & publishing | ⏳ Next |
-| 3–7 | Planned (see architecture doc) |
+| 2. Accounts & publishing | ✅ Phone sign-in, owner accounts, add-listing wizard, photos, my listings |
+| 3. Moderation & admin | ✅ Review queue with fraud signals, reports, users, areas, notifications, expiry |
+| 4–7 | Planned (see architecture doc) |
 
 ## Layout
 
@@ -68,6 +69,7 @@ No public endpoint selects `location`; `apps/api/test/api.test.ts` checks this.
 ```bash
 pnpm typecheck
 pnpm test        # unit tests + API integration tests (uses TEST_DATABASE_URL, seeded automatically)
+pnpm --filter @makan/web e2e   # browser walk-through of reporting and moderation (needs the dev stack running)
 ```
 
 ## Schema changes
@@ -87,4 +89,25 @@ PostGIS types) and `pnpm db:migrate`.
 - **Photos:** re-encoded to WebP with thumbnails; EXIF/GPS metadata is removed. Stored on local disk in `.data/media`
   (S3-compatible storage plugs in behind the same interface).
 - **My listings** (`/ar/account/listings`): drafts, in review, live, paused; pause/resume, sold/rented, withdraw, archive.
-- Until the moderation dashboard (phase 3): `pnpm dev:approve [REF]` approves pending listings (refuses production).
+- `pnpm dev:approve [REF]` still approves pending listings from the command line in development (refuses production).
+
+## Phase 3 — moderation & admin (done)
+
+- **Staff roles:** `moderator` reviews listings and reports; `admin` also manages users and launch areas;
+  `super_admin` can act on other staff. The first admin is made from the command line after signing in once:
+  `pnpm admin:grant 01xxxxxxxxx admin`.
+- **Admin console** (`/ar/admin`): dashboard, review queue, reports, users, areas. Keyboard: `A` approves,
+  `J`/`K` move through the queue.
+- **Review:** approve, request changes or reject with reasons from a fixed list plus an optional note; the owner
+  sees them on the listing and as a notification. Live listings can be taken down the same way. Staff cannot
+  review their own listings.
+- **Signals** shown on each listing in the queue: phone number or link in the text, contact number used by other
+  accounts, photo reused on another listing (perceptual hash), price per m² far from the area median, open
+  reports, many listings in a short time, new account, location not verified on site.
+- **Reports:** "بلّغ عن الإعلان" on every listing (signed-in users, one open report per listing, 10 an hour).
+- **Users:** suspend or ban (signs them out and pauses their listings), give or remove staff roles. Every staff
+  action is kept in the audit log.
+- **Expiry:** listings expire after 90 days (hourly job in the API; `JOBS=0` turns it off, `pnpm jobs:expire`
+  runs it once). Owners renew from "إعلاناتي", which sends the listing back for review.
+- **Notifications:** review decisions and expiry appear in "إعلاناتي" with an unread badge on the account menu.
+  SMS and push delivery come later.

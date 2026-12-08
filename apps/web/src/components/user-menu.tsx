@@ -8,6 +8,7 @@ import { useAuth } from '@/lib/auth';
 import { getPublishDict } from '@/lib/i18n-publish';
 import { getDict } from '@/lib/i18n';
 import { Icon } from './icons';
+import { useNotifications } from '@/lib/notifications';
 
 /** "Add your unit" call to action. Signed-out users go through sign-in first. */
 export function AddUnitButton({ locale, compact = false }: { locale: Locale; compact?: boolean }) {
@@ -15,7 +16,7 @@ export function AddUnitButton({ locale, compact = false }: { locale: Locale; com
   const { status } = useAuth();
   const href = status === 'user' ? `/${locale}/add` : `/${locale}/login?next=${encodeURIComponent(`/${locale}/add`)}`;
   return (
-    <Link href={href} className={`inline-flex h-10 items-center gap-1.5 rounded-full bg-brand-700 font-semibold text-white shadow-sm transition hover:bg-brand-600 ${compact ? 'w-10 justify-center' : 'px-4 text-sm'}`} aria-label={t.addListing}>
+    <Link href={href} className={`inline-flex h-10 items-center gap-1.5 rounded-full bg-ink font-semibold text-white shadow-sm transition hover:bg-brand-600 ${compact ? 'w-10 justify-center' : 'px-4 text-sm'}`} aria-label={t.addListing}>
       <Icon name="plus" size={18} />{!compact && t.addListing}
     </Link>
   );
@@ -28,6 +29,7 @@ export function UserMenu({ locale }: { locale: Locale }) {
   const ref = useRef<HTMLDivElement>(null);
   const path = usePathname();
   const router = useRouter();
+  const unread = useNotifications().data?.unread ?? 0;
 
   useEffect(() => {
     const close = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
@@ -47,8 +49,9 @@ export function UserMenu({ locale }: { locale: Locale }) {
   return (
     <div ref={ref} className="relative">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={t.account}
-        className="grid h-10 w-10 place-items-center rounded-full bg-brand-900 text-[15px] font-semibold text-white ring-2 ring-white hover:ring-brand-200">
+        className="relative grid h-10 w-10 place-items-center rounded-full bg-ink text-[15px] font-semibold text-white ring-2 ring-white hover:ring-sand-300">
         {initial}
+        {unread > 0 && <span className="absolute -end-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] text-white ring-2 ring-white">{unread}</span>}
       </button>
       {open && (
         <div className="absolute end-0 top-12 z-40 w-64 overflow-hidden rounded-2xl border border-sand-200 bg-white shadow-xl">
@@ -61,6 +64,7 @@ export function UserMenu({ locale }: { locale: Locale }) {
           </div>
           <Link href={`/${locale}/account/listings`} onClick={() => setOpen(false)} className="flex items-center gap-2.5 px-4 py-3 text-[14px] hover:bg-sand-50">
             <Icon name="list" size={18} />{t.myListings}
+            {unread > 0 && <span className="ms-auto rounded-full bg-accent px-2 text-[11px] text-white">{unread}</span>}
           </Link>
           {['moderator', 'admin', 'super_admin'].includes(me.role) && (
             <Link href={`/${locale}/admin`} onClick={() => setOpen(false)} className="flex items-center gap-2.5 px-4 py-3 text-[14px] hover:bg-sand-50">

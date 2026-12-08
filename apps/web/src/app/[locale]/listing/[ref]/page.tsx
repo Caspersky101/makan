@@ -8,6 +8,7 @@ import { api, ApiError } from '@/lib/api';
 import { getDict } from '@/lib/i18n';
 import { CardImage, locationLine } from '@/components/listing-card';
 import { ContactButtons } from '@/components/contact-buttons';
+import { ReportButton } from '@/components/report-button';
 import { Icon, Logo } from '@/components/icons';
 
 type Params = Promise<{ locale: string; ref: string }>;
@@ -198,12 +199,13 @@ export default async function ListingPage({ params }: { params: Params }) {
             <p className="text-sm text-muted">{t.advertiser}</p>
             <p className="mt-1 flex items-center gap-2 text-lg font-semibold">
               {l.advertiser.name}
-              {l.advertiser.verified && <span className="inline-flex items-center gap-0.5 rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-medium text-brand-700"><Icon name="check" size={12} />{t.verified}</span>}
+              {l.advertiser.verified && <span className="inline-flex items-center gap-0.5 rounded-full bg-ink px-2 py-0.5 text-[11px] font-medium text-white"><Icon name="check" size={12} />{t.verified}</span>}
             </p>
             <p className="text-sm text-muted">{t.advertiserKinds[l.advertiser.kind]}</p>
             <div className="mt-4"><ContactButtons refCode={l.ref} locale={locale} phone={l.contact.phone} whatsapp={l.contact.whatsapp} title={l.title} /></div>
             <p className="mt-4 flex items-center gap-1 text-xs text-muted"><Icon name="eye" size={14} />{t.views(l.viewsCount)}</p>
           </div>
+          <div className="px-2"><ReportButton refCode={l.ref} locale={locale} /></div>
         </aside>
       </main>
     </div>
