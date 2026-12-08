@@ -34,6 +34,7 @@ export function AddWizard({ locale, draftId }: { locale: Locale; draftId?: strin
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+  const [declared, setDeclared] = useState(false);
 
   // Gate: signed in and onboarded.
   useEffect(() => {
@@ -116,7 +117,7 @@ export function AddWizard({ locale, draftId }: { locale: Locale; draftId?: strin
     if (!draft || !(await save())) return;
     setBusy(true); setError(null);
     try {
-      const d = await authFetch<MyListingDraft>(`/v1/me/listings/${draft.id}/submit`, { method: 'POST' });
+      const d = await authFetch<MyListingDraft>(`/v1/me/listings/${draft.id}/submit`, { method: 'POST', body: JSON.stringify({ ownerDeclaration: true }) });
       setDraft(d); setSubmitted(true);
     } catch (e) {
       if (e instanceof ApiProblem && e.status === 422 && Array.isArray(e.body.issues)) setDraft({ ...draft, issues: e.body.issues as MyListingDraft['issues'] });
@@ -203,7 +204,13 @@ export function AddWizard({ locale, draftId }: { locale: Locale; draftId?: strin
           {step === 'price' && val && <PriceStep t={t} locale={locale} v={val} set={set} />}
           {step === 'photos' && val && draft && <PhotosStep t={t} draft={draft} onChange={setDraft} authFetch={authFetch} />}
           {step === 'contact' && val && draft && (
-            <ReviewStep t={t} locale={locale} v={val} set={set} draft={draft} onDraft={setDraft} authFetch={authFetch} goStep={(s) => void go(s)} />
+            <>
+              <ReviewStep t={t} locale={locale} v={val} set={set} draft={draft} onDraft={setDraft} authFetch={authFetch} goStep={(s) => void go(s)} />
+              <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-3xl bg-white p-5 ring-1 ring-sand-200">
+                <input type="checkbox" checked={declared} onChange={(e) => setDeclared(e.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-brand-700" />
+                <span className="text-[14px] leading-6">{t.ownerDeclaration}</span>
+              </label>
+            </>
           )}
           {error && <p className="mt-4 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
         </main>
@@ -214,7 +221,7 @@ export function AddWizard({ locale, draftId }: { locale: Locale; draftId?: strin
           <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3">
             {idx > 0 && <Button variant="secondary" onClick={() => void go(STEPS[idx - 1]!)} disabled={busy}>{t.back}</Button>}
             {step === 'contact' ? (
-              <Button className="flex-1" loading={busy} onClick={() => void submit()} disabled={!!draft?.issues.length && !Object.keys(pending).length}>
+              <Button className="flex-1" loading={busy} onClick={() => void submit()} disabled={!declared || (!!draft?.issues.length && !Object.keys(pending).length)}>
                 {t.submit}
               </Button>
             ) : (

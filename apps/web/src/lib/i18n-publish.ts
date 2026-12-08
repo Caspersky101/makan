@@ -31,6 +31,9 @@ const dict = {
       developer: { t: 'مطور عقاري', d: 'بتبني وتبيع مشروعات' },
     } as Record<string, { t: string; d: string }>,
     orgName: 'اسم الشركة',
+    ownersOnlyTitle: 'مكان للملاك بس',
+    ownersOnlyDesc: 'هنا كل وحدة معروضة من صاحبها على طول، من غير سماسرة ولا عمولة. لو إنت مالك، أهلًا بيك.',
+    ownerDeclaration: 'أقر إني مالك الوحدة دي (أو مفوّض من المالك كتابيًا)، وإن البيانات صحيحة.',
     continue: 'متابعة',
     terms: 'بالمتابعة إنت موافق على شروط الاستخدام وسياسة الخصوصية.',
     errors: {
@@ -51,6 +54,8 @@ const dict = {
       too_small: 'الصورة صغيرة قوي (أقل من 400×300)',
       file_too_large: 'الصورة أكبر من 15 ميجا',
       too_many_photos: 'وصلت للحد الأقصى من الصور',
+      listing_limit_reached: 'عندك 3 إعلانات شغالة. مكان للملاك، فالحد 3 وحدات للحساب. أرشف إعلان قديم الأول.',
+      account_type_not_available: 'مكان دلوقتي للملاك بس',
       generic: 'حصلت مشكلة. جرّب تاني',
     } as Record<string, string>,
 
@@ -201,6 +206,9 @@ const dict = {
       developer: { t: 'A developer', d: 'You build and sell projects' },
     } as Record<string, { t: string; d: string }>,
     orgName: 'Company name',
+    ownersOnlyTitle: 'Makan is for owners',
+    ownersOnlyDesc: 'Every unit here is listed by its owner directly: no brokers, no commission. If you own one, welcome.',
+    ownerDeclaration: 'I confirm I own this unit (or hold the owner\'s written authorisation) and the details are correct.',
     continue: 'Continue',
     terms: 'By continuing you accept the Terms of Use and Privacy Policy.',
     errors: {
@@ -221,6 +229,8 @@ const dict = {
       too_small: 'The image is too small (under 400×300)',
       file_too_large: 'The image is larger than 15 MB',
       too_many_photos: 'Photo limit reached',
+      listing_limit_reached: 'You already have 3 live listings. Makan is for owners, so the limit is 3 per account. Archive one first.',
+      account_type_not_available: 'Makan is for owners only right now',
       generic: 'Something went wrong. Try again',
     } as Record<string, string>,
 

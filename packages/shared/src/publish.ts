@@ -39,6 +39,22 @@ export const formatEgPhone = (e164: string) => {
 export const PUBLIC_ACCOUNT_TYPES = ['owner', 'broker', 'agency', 'developer'] as const;
 export type PublicAccountType = (typeof PUBLIC_ACCOUNT_TYPES)[number];
 
+/**
+ * Who can sign up today. Launch is owners-only ("from the owner, no middlemen"); brokers and
+ * developers come later as paid listing packages. The other types stay in the model for that.
+ */
+export const OPEN_ACCOUNT_TYPES: readonly PublicAccountType[] = ['owner'];
+
+/** An owner lists their own few units. More than this looks like a broker. */
+export const MAX_LIVE_LISTINGS_PER_OWNER = 3;
+/** Statuses that count towards that limit. */
+export const LIVE_LISTING_STATUSES = ['pending_review', 'changes_requested', 'active', 'paused'] as const;
+
+export const submitSchema = z.object({
+  /** The advertiser confirms they own the unit (owners-only launch). */
+  ownerDeclaration: z.literal(true),
+});
+
 export const profileUpdateSchema = z.object({
   name: z.string().trim().min(2).max(80).optional(),
   email: z.string().trim().toLowerCase().email().max(120).nullable().optional(),

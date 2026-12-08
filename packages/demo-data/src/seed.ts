@@ -99,7 +99,8 @@ const developers = orgs.filter((o) => o.type === 'developer');
 const personName = () => `${pick(FIRST_NAMES)} ${pick(LAST_NAMES)}`;
 const mkUsers = (n: number, accountType: 'owner' | 'broker' | 'agency_member' | 'developer_member') =>
   Array.from({ length: n }, () => ({ phone: fakePhone(), phoneVerifiedAt: new Date(), name: personName(), accountType, isDemo: true }));
-const owners = await db.insert(schema.users).values(mkUsers(90, 'owner')).returning();
+// Owners-only launch: every demo listing belongs to an individual owner with at most a few units.
+const owners = await db.insert(schema.users).values(mkUsers(Math.ceil(TARGET_LISTINGS / 2) + 10, 'owner')).returning();
 const brokers = await db.insert(schema.users).values(mkUsers(30, 'broker')).returning();
 const agents = await db.insert(schema.users).values(mkUsers(12, 'agency_member')).returning();
 const devStaff = await db.insert(schema.users).values(mkUsers(4, 'developer_member')).returning();
@@ -187,15 +188,10 @@ for (const zone of ZONES) {
     // who
     const isNewBuild = (zone.kind === 'new_city' || zone.kind === 'coast') && purpose === 'sale' && fields.installments && chance(compound ? 0.55 : 0.3);
     const fromDeveloper = isNewBuild && compound && chance(0.7);
-    let ownerUserId: string, organizationId: string | null = null, adv: 'owner' | 'broker' | 'agency' | 'developer';
-    if (fromDeveloper) {
-      adv = 'developer'; organizationId = developers[compound!.developerIdx]!.id; ownerUserId = devStaff[compound!.developerIdx]!.id;
-    } else {
-      adv = weighted({ owner: 40, broker: 35, agency: 25 });
-      if (adv === 'owner') ownerUserId = pick(owners).id;
-      else if (adv === 'broker') ownerUserId = pick(brokers).id;
-      else { const a = int(0, agents.length - 1); ownerUserId = agents[a]!.id; organizationId = agencies[a % agencies.length]!.id; }
-    }
+    // Owners only (no brokers, agencies or developers at launch); spread over owners, ≤3 each.
+    const adv = 'owner' as 'owner' | 'broker' | 'agency' | 'developer';
+    const organizationId: string | null = null;
+    const ownerUserId = owners[Math.floor(listingRows.length / 2) % owners.length]!.id;
 
     // Egyptian specs
     const completion = isNewBuild ? (chance(0.6) ? 'under_construction' : 'off_plan') : 'ready';
@@ -246,7 +242,7 @@ for (const zone of ZONES) {
       priceEgp: price, pricePeriod: DEFAULT_PRICE_PERIOD[purpose], priceNegotiable: chance(0.35),
       paymentMethod, downPaymentEgp, downPaymentPct, installmentYears, monthlyInstallmentEgp,
       completionStatus: fields.installments || fields.finishing ? completion : null, deliveryDate: delivery,
-      saleSource: purpose === 'sale' ? (fromDeveloper ? 'developer' : 'resale') : null,
+      saleSource: purpose === 'sale' ? 'resale' : null,
       finishing, furnishing, maintenanceFeeEgp: compound && purpose === 'sale' ? roundTo(price * 0.08, 1000) : null,
       legalStatus: purpose === 'sale' ? weighted({ registered: 30, contract_only: 55, under_registration: 15 }) : null,
       utilities: { natural_gas: chance(0.7), electricity_meter: true, water_meter: chance(0.9) },

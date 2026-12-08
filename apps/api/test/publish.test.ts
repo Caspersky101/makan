@@ -150,14 +150,16 @@ describe('sessions', () => {
 });
 
 describe('onboarding', () => {
-  it('an agency creates its organization and becomes its owner', async () => {
-    const s = await signIn();
-    const t = s.body.accessToken;
-    expect((await call('PATCH', '/v1/me', { token: t, body: { name: 'كريم', accountType: 'agency' } })).body.error).toBe('organization_name_required');
-    const me = await call<MeResponse>('PATCH', '/v1/me', { token: t, body: { name: 'كريم', accountType: 'agency', organizationName: 'بيت الزمالك للعقارات' } });
-    expect(me.body).toMatchObject({ onboarded: true, accountType: 'agency', organization: { type: 'agency', name: 'بيت الزمالك للعقارات', verificationStatus: 'unverified' } });
-    // The account type is now tied to the organization.
-    expect((await call('PATCH', '/v1/me', { token: t, body: { accountType: 'developer' } })).status).toBe(409);
+  it('owners only at launch: brokers, agencies and developers cannot sign up', async () => {
+    const t = (await signIn()).body.accessToken;
+    for (const accountType of ['broker', 'agency', 'developer']) {
+      const r = await call('PATCH', '/v1/me', { token: t, body: { name: 'كريم', accountType, organizationName: 'شركة' } });
+      expect(r.status).toBe(403);
+      expect(r.body.error).toBe('account_type_not_available');
+    }
+    // A name alone completes onboarding as an owner.
+    const me = await call<MeResponse>('PATCH', '/v1/me', { token: t, body: { name: 'كريم' } });
+    expect(me.body).toMatchObject({ onboarded: true, accountType: 'owner', organization: null });
   });
 
   it('cannot publish before onboarding', async () => {
@@ -234,7 +236,7 @@ describe('publishing a unit', () => {
   });
 
   it('cannot be submitted while incomplete', async () => {
-    const r = await call('POST', `/v1/me/listings/${draft.id}/submit`, { token });
+    const r = await call('POST', `/v1/me/listings/${draft.id}/submit`, { token, body: { ownerDeclaration: true } });
     expect(r.status).toBe(422);
     expect(r.body.issues).toEqual([{ field: 'photos', code: 'too_few', step: 'photos' }]);
   });
@@ -271,7 +273,8 @@ describe('publishing a unit', () => {
   it('submits for review, auto-titles, and records the status change', async () => {
     await upload(token, draft.id, await photo());
     await upload(token, draft.id, await photo());
-    const r = await call<MyListingDraft>('POST', `/v1/me/listings/${draft.id}/submit`, { token });
+    expect((await call('POST', `/v1/me/listings/${draft.id}/submit`, { token, body: {} })).status).toBe(400); // no owner declaration
+    const r = await call<MyListingDraft>('POST', `/v1/me/listings/${draft.id}/submit`, { token, body: { ownerDeclaration: true } });
     expect(r.status).toBe(200);
     expect(r.body.status).toBe('pending_review');
     expect(r.body.editable).toBe(false);
@@ -310,6 +313,20 @@ describe('publishing a unit', () => {
     expect((await call('POST', `/v1/me/listings/${draft.id}/status`, { token, body: { action: 'mark_sold' } })).body.status).toBe('sold');
     const mine = await call<MyListingSummary[]>('GET', '/v1/me/listings', { token });
     expect(mine.body.find((x) => x.id === draft.id)).toMatchObject({ status: 'sold', photoCount: 3, verifiedOnSite: true });
+  });
+
+  it('an owner can have at most 3 live listings (more looks like a broker)', async () => {
+    const t = await onboarded();
+    const ready = async () => {
+      const d = (await call<MyListingDraft>('POST', '/v1/me/listings', { token: t, body: { purpose: 'rent', categorySlug: 'apartment', ...NEW_CAIRO_PIN } })).body;
+      await call('PATCH', `/v1/me/listings/${d.id}`, { token: t, body: { areaM2: 120, bedrooms: 2, bathrooms: 1, floor: 2, furnishing: 'furnished', price: 30_000, description: 'شقة مفروشة بالكامل قريبة من الخدمات والمواصلات والجامعة' } });
+      await db.execute(sql`INSERT INTO listing_media (id, listing_id, storage_key, status) SELECT gen_random_uuid(), ${d.id}, 'x/' || g || '.webp', 'ready' FROM generate_series(1, 3) g`);
+      return d.id;
+    };
+    for (let i = 0; i < 3; i++) expect((await call('POST', `/v1/me/listings/${await ready()}/submit`, { token: t, body: { ownerDeclaration: true } })).status).toBe(200);
+    const fourth = await call('POST', `/v1/me/listings/${await ready()}/submit`, { token: t, body: { ownerDeclaration: true } });
+    expect(fourth.status).toBe(409);
+    expect(fourth.body.error).toBe('listing_limit_reached');
   });
 
   it('drafts can be deleted, published listings cannot', async () => {

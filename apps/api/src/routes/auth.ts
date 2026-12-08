@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { uuidv7 } from 'uuidv7';
-import { egPhoneSchema, PLATFORMS, profileUpdateSchema, type AuthTokens } from '@makan/shared';
+import { egPhoneSchema, OPEN_ACCOUNT_TYPES, PLATFORMS, profileUpdateSchema, type AuthTokens } from '@makan/shared';
 import {
   hashOtp, hashToken, newOtp, newRefreshToken, OTP_MAX_ATTEMPTS, OTP_MAX_PER_WINDOW, OTP_RESEND_COOLDOWN_S, OTP_TTL_S,
   REFRESH_COOKIE, REFRESH_REUSE_GRACE_S, REFRESH_TTL_DAYS, sameHash, signAccessToken,
@@ -159,7 +159,11 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
     const userId = req.user!.id;
     const b = req.body;
     const me = (await loadMe(app.db, userId))!;
-    const nextType = b.accountType ?? me.accountType;
+    if (b.accountType && !OPEN_ACCOUNT_TYPES.includes(b.accountType)) {
+      return reply.code(403).send({ error: 'account_type_not_available' }); // owners only at launch
+    }
+    // Owners-only launch: completing the profile makes you an owner.
+    const nextType = b.accountType ?? me.accountType ?? (b.name ? 'owner' : null);
     const name = b.name ?? me.name;
 
     if (nextType && me.organization && nextType !== me.organization.type) {

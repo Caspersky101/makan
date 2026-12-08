@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { uuidv7 } from 'uuidv7';
 import {
-  createDraftSchema, DEFAULT_PRICE_PERIOD, draftPatchSchema, MAX_PHOTOS, ON_SITE, publishIssues, verifyLocationSchema,
+  createDraftSchema, DEFAULT_PRICE_PERIOD, LIVE_LISTING_STATUSES, MAX_LIVE_LISTINGS_PER_OWNER, submitSchema, draftPatchSchema, MAX_PHOTOS, ON_SITE, publishIssues, verifyLocationSchema,
   type CategoryFields, type DraftPatch, type MyListingDraft, type MyListingSummary, type Purpose,
 } from '@makan/shared';
 import { resolveLocation } from '../lib/resolve-location';
@@ -319,13 +319,20 @@ export const myListingRoutes: FastifyPluginAsyncZod = async (app) => {
 
   /* ------------------------------------------------------------- submit */
   app.post('/v1/me/listings/:id/submit', {
-    schema: { tags: ['my listings'], summary: 'Send for review. 422 with the list of issues when something is missing.', params: idParams },
+    schema: {
+      tags: ['my listings'], params: idParams, body: submitSchema,
+      summary: 'Send for review (owner declaration required). 422 with the list of issues when something is missing.',
+    },
   }, async (req, reply) => {
     const userId = req.user!.id;
     const d = await loadDraft(req.params.id, userId);
     if (!d) return reply.code(404).send({ error: 'not_found' });
     if (!d.editable) return reply.code(409).send({ error: 'not_editable', status: d.status });
     if (d.issues.length) return reply.code(422).send({ error: 'incomplete', issues: d.issues });
+    const live = await one(app.db.execute(sql`
+      SELECT count(*)::int AS n FROM listings WHERE owner_user_id = ${userId} AND id <> ${d.id} AND deleted_at IS NULL
+        AND status::text IN (${sql.join(LIVE_LISTING_STATUSES.map((x) => sql`${x}`), sql`, `)})`));
+    if (live!.n >= MAX_LIVE_LISTINGS_PER_OWNER) return reply.code(409).send({ error: 'listing_limit_reached', max: MAX_LIVE_LISTINGS_PER_OWNER });
 
     const f = d.categoryFields;
     const clear = UNUSED.filter(([k]) => !f[k]).flatMap(([, cols]) => cols).map((c) => sql`${sql.identifier(c)} = NULL`);
@@ -343,8 +350,8 @@ export const myListingRoutes: FastifyPluginAsyncZod = async (app) => {
           title_ar = ${title}, down_payment_pct = ${pct}, status = 'pending_review', submitted_at = now(), updated_at = now()
         WHERE id = ${d.id}`);
       await tx.execute(sql`
-        INSERT INTO listing_status_history (id, listing_id, from_status, to_status, actor_id)
-        VALUES (${uuidv7()}, ${d.id}, ${d.status}, 'pending_review', ${userId})`);
+        INSERT INTO listing_status_history (id, listing_id, from_status, to_status, actor_id, reason)
+        VALUES (${uuidv7()}, ${d.id}, ${d.status}, 'pending_review', ${userId}, 'owner declaration accepted')`);
     });
     return loadDraft(d.id, userId);
   });

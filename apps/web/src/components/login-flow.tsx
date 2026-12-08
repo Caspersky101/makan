@@ -2,15 +2,13 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { formatEgPhone, normalizeEgPhone, PUBLIC_ACCOUNT_TYPES, type Locale, type MeResponse, type PublicAccountType } from '@makan/shared';
+import { formatEgPhone, normalizeEgPhone, type Locale, type MeResponse } from '@makan/shared';
 import { ApiProblem, authApi, useAuth } from '@/lib/auth';
 import { errorText, getPublishDict } from '@/lib/i18n-publish';
 import { Button, Field, inputCls, TopBar } from './ui';
 import { Icon } from './icons';
 
 type Step = 'phone' | 'code' | 'profile';
-
-const typeIcon: Record<PublicAccountType, string> = { owner: 'villa', broker: 'user', agency: 'briefcase', developer: 'building' };
 
 /** Phone → one-time code → (first time only) name and account type. */
 export function LoginFlow({ locale, next }: { locale: Locale; next: string }) {
@@ -131,18 +129,15 @@ function ProfileStep({ locale, me, onDone, authFetch }: {
 }) {
   const t = getPublishDict(locale);
   const [name, setName] = useState(me.name);
-  const [type, setType] = useState<PublicAccountType | null>(me.accountType);
-  const [org, setOrg] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const needsOrg = (type === 'agency' || type === 'developer') && !me.organization;
-  const ready = name.trim().length >= 2 && type && (!needsOrg || org.trim().length >= 2);
+  const ready = name.trim().length >= 2;
 
   async function save() {
     setBusy(true); setError(null);
     try {
       const m = await authFetch<MeResponse>('/v1/me', {
-        method: 'PATCH', body: JSON.stringify({ name: name.trim(), accountType: type, locale, ...(needsOrg ? { organizationName: org.trim() } : {}) }),
+        method: 'PATCH', body: JSON.stringify({ name: name.trim(), accountType: 'owner', locale }),
       });
       onDone(m);
     } catch (e) {
@@ -159,27 +154,10 @@ function ProfileStep({ locale, me, onDone, authFetch }: {
       <Field label={t.yourName}>
         <input autoFocus value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={80} className={inputCls} />
       </Field>
-      <fieldset>
-        <legend className="mb-2 text-[13.5px] font-medium">{t.youAre}</legend>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {PUBLIC_ACCOUNT_TYPES.map((k) => {
-            const on = type === k;
-            const locked = !!me.organization && k !== me.organization.type;
-            return (
-              <button key={k} type="button" disabled={locked} onClick={() => setType(k)} aria-pressed={on}
-                className={`flex items-start gap-3 rounded-2xl border p-3.5 text-start transition disabled:opacity-40 ${on ? 'border-brand-700 bg-brand-50 ring-1 ring-brand-700' : 'border-sand-200 bg-white hover:border-brand-500'}`}>
-                <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${on ? 'bg-brand-700 text-white' : 'bg-sand-100 text-brand-700'}`}><Icon name={typeIcon[k]} size={19} /></span>
-                <span><span className="block font-semibold">{t.accountTypes[k]!.t}</span><span className="mt-0.5 block text-[12.5px] leading-5 text-muted">{t.accountTypes[k]!.d}</span></span>
-              </button>
-            );
-          })}
-        </div>
-      </fieldset>
-      {needsOrg && (
-        <Field label={t.orgName}>
-          <input value={org} onChange={(e) => setOrg(e.target.value)} maxLength={120} className={inputCls} />
-        </Field>
-      )}
+      <div className="flex items-start gap-3 rounded-2xl bg-brand-50 p-4 ring-1 ring-brand-100">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-700 text-white"><Icon name="villa" size={19} /></span>
+        <span><span className="block font-semibold">{t.ownersOnlyTitle}</span><span className="mt-0.5 block text-[12.5px] leading-5 text-muted">{t.ownersOnlyDesc}</span></span>
+      </div>
       {error && <p className="text-sm text-red-600">{error}</p>}
       <Button type="submit" loading={busy} disabled={!ready} className="w-full">{t.continue}</Button>
     </form>
