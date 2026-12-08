@@ -72,7 +72,8 @@ export function ListingCard({ card, locale, active, onHover }: {
   const t = getDict(locale);
   return (
     <Link href={`/${locale}/listing/${card.ref}`}
-      onMouseEnter={() => onHover?.(card.ref)} onMouseLeave={() => onHover?.(null)}
+      // Hover handlers only on the map page (client); area pages render this on the server.
+      {...(onHover ? { onMouseEnter: () => onHover(card.ref), onMouseLeave: () => onHover(null) } : {})}
       className={`group flex gap-3 overflow-hidden rounded-3xl border bg-white p-2 shadow-[0_6px_20px_rgba(0,0,0,0.05)] transition hover:shadow-[0_12px_30px_rgba(0,0,0,0.09)] ${active ? 'border-ink' : 'border-transparent'}`}>
       <CardImage card={card} className="h-28 w-32 shrink-0 rounded-2xl sm:h-32 sm:w-40" />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5 py-0.5">

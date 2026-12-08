@@ -11,7 +11,8 @@
 | 1. Map discovery | ✅ Map home, tabs, chips, filters, clustering, search this area, location search, compound outlines, map/list, listing details |
 | 2. Accounts & publishing | ✅ Phone sign-in, owner accounts, add-listing wizard, photos, my listings |
 | 3. Moderation & admin | ✅ Review queue with fraud signals, reports, users, areas, notifications, expiry |
-| 4–7 | Planned (see architecture doc) |
+| 4. Projects & profiles | ⏳ Area pages and search-engine basics done; developer projects and company profiles next |
+| 5–7 | Planned (see architecture doc) |
 
 ## Layout
 
@@ -115,3 +116,16 @@ PostGIS types) and `pnpm db:migrate`.
   runs it once). Owners renew from "إعلاناتي", which sends the listing back for review.
 - **Notifications:** review decisions and expiry appear in "إعلاناتي" with an unread badge on the account menu.
   SMS and push delivery come later.
+
+## Phase 4 — area pages & search engines (in progress)
+
+- **Area pages:** `/ar/for-sale/cairo/new-cairo`, `/ar/for-rent/…`, `/ar/daily-rent/…`, optionally ending in a
+  property type (`…/new-cairo/apartment`). Each shows live counts per purpose, median price and price per m²,
+  sub-areas, property types, median price by bedrooms and the latest listings, with paging. Only open areas
+  (launched, or containing a launched area) have pages; others are 404.
+- **Areas index:** `/ar/areas`.
+- **Search engines:** `sitemap.xml` (home, areas, every area page per purpose, every live listing, with
+  Arabic/English alternates), `robots.txt`, canonical links, and JSON-LD (`BreadcrumbList`, `ItemList`,
+  `RealEstateListing`). `NEXT_PUBLIC_SITE_URL` sets the public origin; `robots.txt` blocks everything unless
+  `NEXT_PUBLIC_SITE_INDEXABLE=1` (production only).
+- API: `GET /v1/areas/page?path=&purpose=&category=` and `GET /v1/sitemap`.

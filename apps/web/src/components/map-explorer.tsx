@@ -244,6 +244,7 @@ function Explorer({ locale, initial, categories }: { locale: Locale; initial: Se
           </div>
           <div className={`min-h-0 flex-1 overflow-y-auto px-3 pb-24 lg:pb-4 ${loading ? 'opacity-60' : ''}`}>
             {list?.items.length === 0 && <p className="px-2 py-10 text-center text-muted">{t.noResults}</p>}
+            {isList && <p className="px-2 pb-2 text-[13px]"><Link href={`/${locale}/areas`} className="text-muted underline-offset-4 hover:text-ink hover:underline">{locale === 'ar' ? 'تصفّح حسب المنطقة' : 'Browse by area'}</Link></p>}
             <div className={`grid gap-2.5 ${isList ? 'mx-auto max-w-6xl lg:grid-cols-2 xl:grid-cols-3' : ''}`}>
               {list?.items.map((c) => <ListingCard key={c.id} card={c} locale={locale} active={c.ref === selectedRef} onHover={setHoverRef} />)}
             </div>

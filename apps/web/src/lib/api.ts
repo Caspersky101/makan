@@ -34,3 +34,10 @@ export const api = {
     return res.json() as Promise<{ phone: string | null; whatsapp: string | null }>;
   },
 };
+
+/** Server-side reads for the area pages and the sitemap (cached for five minutes). */
+export const seoApi = {
+  areaPage: (path: string, purpose: Purpose, category?: string | null) =>
+    get<import('@makan/shared').AreaPageData>(`/v1/areas/page?${new URLSearchParams({ path, purpose, ...(category ? { category } : {}) })}`, { next: { revalidate: 300 } }),
+  sitemap: () => get<import('@makan/shared').SitemapData>('/v1/sitemap', { next: { revalidate: 900 } }),
+};

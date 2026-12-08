@@ -16,6 +16,7 @@ import { MAX_UPLOAD_BYTES } from './lib/images';
 import { mapRoutes, POINTS_THRESHOLD } from './routes/map';
 import { listingRoutes } from './routes/listings';
 import { locationRoutes } from './routes/locations';
+import { areaRoutes } from './routes/areas';
 import { catalogRoutes } from './routes/catalog';
 import { authRoutes } from './routes/auth';
 import { myListingRoutes } from './routes/my-listings';
@@ -84,6 +85,7 @@ export async function buildApp(opts: AppOptions) {
   await app.register(mapRoutes);
   await app.register(listingRoutes);
   await app.register(locationRoutes);
+  await app.register(areaRoutes);
   await app.register(authRoutes);
   await app.register(myListingRoutes);
   await app.register(notificationRoutes);

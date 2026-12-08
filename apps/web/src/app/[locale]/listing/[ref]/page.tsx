@@ -10,6 +10,8 @@ import { CardImage, locationLine } from '@/components/listing-card';
 import { ContactButtons } from '@/components/contact-buttons';
 import { ReportButton } from '@/components/report-button';
 import { Icon, Logo } from '@/components/icons';
+import { SiteFooter } from '@/components/site-chrome';
+import { areaHref, JsonLd, SITE_URL, slugPath } from '@/lib/site';
 
 type Params = Promise<{ locale: string; ref: string }>;
 
@@ -28,7 +30,12 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const l = await load(locale, ref);
   return {
     title: l.title,
-    description: `${formatPriceFull(l.price, locale as Locale, l.pricePeriod)} · ${locationLine(l, locale as Locale)}`,
+    description: `${formatPriceFull(l.price, locale as Locale, l.pricePeriod)} · ${locationLine(l, locale as Locale)} · ${l.description.slice(0, 140)}`,
+    alternates: {
+      canonical: `${SITE_URL}/${locale}/listing/${l.ref}`,
+      languages: { ar: `${SITE_URL}/ar/listing/${l.ref}`, en: `${SITE_URL}/en/listing/${l.ref}` },
+    },
+    openGraph: { title: l.title, type: 'website', url: `${SITE_URL}/${locale}/listing/${l.ref}`, images: l.media.slice(0, 1).map((m) => m.url) },
   };
 }
 
@@ -60,8 +67,42 @@ export default async function ListingPage({ params }: { params: Params }) {
   const onMapHref = `/${locale}?${new URLSearchParams({ ...(l.purpose !== 'sale' ? { purpose: l.purpose } : {}), lat: l.lat.toFixed(5), lng: l.lng.toFixed(5), z: '16' })}`;
   const yes = locale === 'ar' ? 'نعم' : 'Yes';
 
+  const url = `${SITE_URL}/${locale}/listing/${l.ref}`;
+  const ld = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'RealEstateListing', '@id': url, url, name: l.title, description: l.description,
+        ...(l.publishedAt ? { datePosted: l.publishedAt } : {}),
+        image: l.media.map((m) => m.url).slice(0, 6),
+        offers: {
+          '@type': 'Offer', price: l.price, priceCurrency: 'EGP', availability: 'https://schema.org/InStock',
+          businessFunction: l.purpose === 'sale' ? 'https://purl.org/goodrelations/v1#Sell' : 'https://purl.org/goodrelations/v1#LeaseOut',
+        },
+        contentLocation: {
+          '@type': 'Place',
+          address: {
+            '@type': 'PostalAddress', addressCountry: 'EG',
+            ...(l.streetName ? { streetAddress: l.streetName } : {}),
+            addressLocality: l.locations.at(-1) ? (locale === 'ar' ? l.locations.at(-1)!.nameAr : l.locations.at(-1)!.nameEn) : undefined,
+            addressRegion: l.locations[0] ? (locale === 'ar' ? l.locations[0].nameAr : l.locations[0].nameEn) : undefined,
+          },
+          geo: { '@type': 'GeoCoordinates', latitude: l.lat, longitude: l.lng },
+        },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          ...l.locations.map((x, i) => ({ '@type': 'ListItem', position: i + 1, name: locale === 'ar' ? x.nameAr : x.nameEn, item: `${SITE_URL}${areaHref(locale, l.purpose, slugPath(l.locations, i + 1))}` })),
+          { '@type': 'ListItem', position: l.locations.length + 1, name: l.title, item: url },
+        ],
+      },
+    ],
+  };
+
   return (
     <div className="min-h-dvh">
+      <JsonLd data={ld} />
       <header className="sticky top-0 z-20 bg-[#f4f4f4]/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
           <Link href={`/${locale}`} className="flex items-center gap-1.5">
@@ -77,11 +118,11 @@ export default async function ListingPage({ params }: { params: Params }) {
         <div className="min-w-0 space-y-6">
           {/* breadcrumb */}
           <nav className="flex flex-wrap items-center gap-1 text-[13px] text-muted" aria-label="breadcrumb">
-            <span>{label('purpose', l.purpose, locale)}</span>
-            {l.locations.map((x) => (
+            <Link href={areaHref(locale, l.purpose, slugPath(l.locations, 1))} className="hover:text-ink">{label('purpose', l.purpose, locale)}</Link>
+            {l.locations.map((x, i) => (
               <span key={x.id} className="inline-flex items-center gap-1">
                 <Icon name="chevron" size={14} className="rtl:rotate-180" />
-                {locale === 'ar' ? x.nameAr : x.nameEn}
+                <Link href={areaHref(locale, l.purpose, slugPath(l.locations, i + 1))} className="hover:text-ink">{locale === 'ar' ? x.nameAr : x.nameEn}</Link>
               </span>
             ))}
           </nav>
@@ -208,6 +249,7 @@ export default async function ListingPage({ params }: { params: Params }) {
           <div className="px-2"><ReportButton refCode={l.ref} locale={locale} /></div>
         </aside>
       </main>
+      <SiteFooter locale={locale} />
     </div>
   );
 }
