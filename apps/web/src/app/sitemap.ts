@@ -2,7 +2,9 @@ import type { MetadataRoute } from 'next';
 import { seoApi } from '@/lib/api';
 import { areaHref, SITE_URL } from '@/lib/site';
 
-export const revalidate = 900;
+// Rendered per request: the API answer itself is cached for 15 minutes, and only a good one is,
+// so a moment of API downtime never leaves an empty sitemap cached.
+export const dynamic = 'force-dynamic';
 
 /** Home, the areas index, every open area page per purpose, and every live listing, in Arabic and English. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

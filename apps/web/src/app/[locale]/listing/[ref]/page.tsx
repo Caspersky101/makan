@@ -9,6 +9,8 @@ import { getDict } from '@/lib/i18n';
 import { CardImage, locationLine } from '@/components/listing-card';
 import { ContactButtons } from '@/components/contact-buttons';
 import { ReportButton } from '@/components/report-button';
+import { FavoriteButton } from '@/components/favorite-button';
+import { ViewBeacon } from '@/components/view-beacon';
 import { Icon, Logo } from '@/components/icons';
 import { SiteFooter } from '@/components/site-chrome';
 import { areaHref, JsonLd, SITE_URL, slugPath } from '@/lib/site';
@@ -103,6 +105,7 @@ export default async function ListingPage({ params }: { params: Params }) {
   return (
     <div className="min-h-dvh">
       <JsonLd data={ld} />
+      <ViewBeacon refCode={l.ref} />
       <header className="sticky top-0 z-20 bg-[#f4f4f4]/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
           <Link href={`/${locale}`} className="flex items-center gap-1.5">
@@ -153,7 +156,7 @@ export default async function ListingPage({ params }: { params: Params }) {
               {l.verifiedOnSite && <span className="inline-flex items-center gap-1 rounded-full bg-verified/10 px-3 py-1 text-xs font-semibold text-verified"><Icon name="verified" size={14} />{t.verifiedOnSite}</span>}
               {l.priceNegotiable && <span className="rounded-full bg-sand-100 px-3 py-1 text-xs">{t.negotiable}</span>}
             </div>
-            <h1 className="mt-3 text-2xl font-semibold leading-snug">{l.title}</h1>
+            <div className="mt-3 flex items-start justify-between gap-3"><h1 className="text-2xl font-semibold leading-snug">{l.title}</h1><FavoriteButton refCode={l.ref} locale={locale} className="h-11 w-11 shrink-0" size={20} /></div>
             <p className="mt-1 flex items-center gap-1 text-muted"><Icon name="pin" size={16} />{locationLine(l, locale)}{l.streetName ? ` · ${l.streetName}` : ''}</p>
             <p className="mt-4 text-3xl font-bold tracking-tight">{formatPriceFull(l.price, locale, l.pricePeriod)}</p>
             {l.pricePerM2 && l.purpose === 'sale' && <p className="mt-1 text-sm text-muted">{t.pricePerM2}: {formatPriceFull(l.pricePerM2, locale)}</p>}

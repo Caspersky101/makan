@@ -29,17 +29,30 @@ const titles = {
   ar: {
     listing_active: 'إعلانك اتنشر', listing_changes_requested: 'إعلانك محتاج تعديل',
     listing_rejected: 'إعلانك اترفض', listing_expired: 'إعلانك خلصت مدته (90 يوم)',
+    saved_search_matches: 'إعلانات جديدة في بحثك',
   },
   en: {
     listing_active: 'Your listing is live', listing_changes_requested: 'Your listing needs changes',
     listing_rejected: 'Your listing was rejected', listing_expired: 'Your listing expired (90 days)',
+    saved_search_matches: 'New listings for your search',
   },
 } as Record<Locale, Record<string, string>>;
 
 /** Heading and body lines for a notification. */
 export function describeNotification(n: NotificationItem, locale: Locale) {
   const title = titles[locale][n.type] ?? n.type;
+  if (n.type === 'saved_search_matches') {
+    const c = Number(n.payload.count ?? 0);
+    return { title, lines: [locale === 'ar' ? `${c} إعلان جديد في «${n.payload.title}»` : `${c} new in “${n.payload.title}”`] };
+  }
   const lines: string[] = (n.payload.reasons ?? []).map((r) => REVIEW_REASONS[r]?.[locale] ?? String(r));
   if (n.payload.note) lines.push(n.payload.note);
   return { title, lines };
+}
+
+/** Where a notification leads. */
+export function notificationHref(n: NotificationItem, locale: Locale) {
+  if (n.type === 'saved_search_matches') return `/${locale}/account/searches`;
+  if (n.type === 'listing_active' && n.payload.ref) return `/${locale}/listing/${n.payload.ref}`;
+  return `/${locale}/account/listings`;
 }

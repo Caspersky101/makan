@@ -9,6 +9,7 @@ import { getPublishDict } from '@/lib/i18n-publish';
 import { getDict } from '@/lib/i18n';
 import { Icon } from './icons';
 import { useNotifications } from '@/lib/notifications';
+import { getEngagementDict } from '@/lib/i18n-engagement';
 
 /** "Add your unit" call to action. Signed-out users go through sign-in first. */
 export function AddUnitButton({ locale, compact = false }: { locale: Locale; compact?: boolean }) {
@@ -30,6 +31,7 @@ export function UserMenu({ locale }: { locale: Locale }) {
   const path = usePathname();
   const router = useRouter();
   const unread = useNotifications().data?.unread ?? 0;
+  const te = getEngagementDict(locale);
 
   useEffect(() => {
     const close = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
@@ -62,9 +64,18 @@ export function UserMenu({ locale }: { locale: Locale }) {
             </p>
             <p className="mt-0.5 text-xs text-muted" dir="ltr">{formatEgPhone(me.phone)}</p>
           </div>
+          <Link href={`/${locale}/account/notifications`} onClick={() => setOpen(false)} className="flex items-center gap-2.5 px-4 py-3 text-[14px] hover:bg-sand-50">
+            <Icon name="bell" size={18} />{te.notifications}
+            {unread > 0 && <span className="ms-auto rounded-full bg-accent px-2 text-[11px] text-white">{unread}</span>}
+          </Link>
           <Link href={`/${locale}/account/listings`} onClick={() => setOpen(false)} className="flex items-center gap-2.5 px-4 py-3 text-[14px] hover:bg-sand-50">
             <Icon name="list" size={18} />{t.myListings}
-            {unread > 0 && <span className="ms-auto rounded-full bg-accent px-2 text-[11px] text-white">{unread}</span>}
+          </Link>
+          <Link href={`/${locale}/account/favorites`} onClick={() => setOpen(false)} className="flex items-center gap-2.5 px-4 py-3 text-[14px] hover:bg-sand-50">
+            <Icon name="heart" size={18} />{te.favorites}
+          </Link>
+          <Link href={`/${locale}/account/searches`} onClick={() => setOpen(false)} className="flex items-center gap-2.5 px-4 py-3 text-[14px] hover:bg-sand-50">
+            <Icon name="bookmark" size={18} />{te.searches}
           </Link>
           {['moderator', 'admin', 'super_admin'].includes(me.role) && (
             <Link href={`/${locale}/admin`} onClick={() => setOpen(false)} className="flex items-center gap-2.5 px-4 py-3 text-[14px] hover:bg-sand-50">

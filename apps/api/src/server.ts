@@ -3,6 +3,7 @@ import { buildApp } from './app';
 import { consoleSms, devAuthConfig, type AuthConfig } from './lib/auth';
 import { localDiskStorage } from './lib/storage';
 import { expireListings } from './lib/moderation';
+import { pruneViewMarks, runSavedSearchAlerts } from './lib/alerts';
 
 const { db } = createDb();
 const environment = await getDbEnvironment(db);
@@ -36,4 +37,15 @@ if (process.env.JOBS !== '0') {
   };
   void expire();
   setInterval(expire, 60 * 60 * 1000).unref();
+
+  // Saved-search alerts every 15 minutes ("instant" searches; "daily" ones once a day).
+  const alerts = async () => {
+    try {
+      const n = await runSavedSearchAlerts(db);
+      if (n) app.log.info({ alerts: n }, 'saved-search alerts');
+      await pruneViewMarks(db);
+    } catch (err) { app.log.error(err, 'alerts job failed'); }
+  };
+  void alerts();
+  setInterval(alerts, 15 * 60 * 1000).unref();
 }

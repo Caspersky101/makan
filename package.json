@@ -20,7 +20,8 @@
     "db:setup:dev": "pnpm db:migrate && pnpm db:set-env development && pnpm db:seed:reference && pnpm db:seed:demo",
     "dev:approve": "pnpm --filter @makan/api approve",
     "admin:grant": "pnpm --filter @makan/api grant",
-    "jobs:expire": "pnpm --filter @makan/api expire"
+    "jobs:expire": "pnpm --filter @makan/api expire",
+    "jobs:alerts": "pnpm --filter @makan/api alerts"
   },
   "devDependencies": {
     "turbo": "^2.11.14",

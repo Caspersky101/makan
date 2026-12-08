@@ -20,7 +20,9 @@ async function signIn(browser, p, name, next, ctxOpts = {}) {
   const codeRes = page.waitForResponse((r) => r.url().includes('/v1/auth/otp/request'));
   await page.locator('input[inputmode="tel"]').fill(p);
   await page.locator('form button[type="submit"]').click();
-  const { devCode } = await (await codeRes).json();
+  const codeBody = await (await codeRes).json();
+  const devCode = codeBody.devCode;
+  if (!devCode) throw new Error(`no dev code from /v1/auth/otp/request (rate limit? restart the API): ${JSON.stringify(codeBody)}`);
   await page.locator('input[autocomplete="one-time-code"]').fill(devCode);
   await page.locator('form button[type="submit"]').click().catch(() => {}); // may auto-submit
   const nameInput = page.locator('input[autocomplete="name"]');

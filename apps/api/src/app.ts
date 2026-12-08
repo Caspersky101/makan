@@ -17,6 +17,7 @@ import { mapRoutes, POINTS_THRESHOLD } from './routes/map';
 import { listingRoutes } from './routes/listings';
 import { locationRoutes } from './routes/locations';
 import { areaRoutes } from './routes/areas';
+import { engagementRoutes } from './routes/engagement';
 import { catalogRoutes } from './routes/catalog';
 import { authRoutes } from './routes/auth';
 import { myListingRoutes } from './routes/my-listings';
@@ -86,6 +87,7 @@ export async function buildApp(opts: AppOptions) {
   await app.register(listingRoutes);
   await app.register(locationRoutes);
   await app.register(areaRoutes);
+  await app.register(engagementRoutes);
   await app.register(authRoutes);
   await app.register(myListingRoutes);
   await app.register(notificationRoutes);

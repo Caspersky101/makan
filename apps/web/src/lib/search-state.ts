@@ -71,3 +71,15 @@ export function toApiParams(s: Pick<SearchState, 'purpose' | 'categories' | 'loc
 
 export const activeFilterCount = (f: Filters) =>
   Object.keys(f).filter((k) => !(k === 'priceMax' && f.priceMin) && !(k === 'areaMax' && f.areaMin)).length;
+
+/** Map page URL params for stored API filters (a saved search). */
+export function filtersToPageParams(f: Record<string, unknown>): URLSearchParams {
+  const p = new URLSearchParams();
+  const str = (v: unknown) => (Array.isArray(v) ? v.join(',') : String(v));
+  if (f.purpose && f.purpose !== 'sale') p.set('purpose', String(f.purpose));
+  if (Array.isArray(f.categories) && f.categories.length) p.set('cat', f.categories.join(','));
+  if (f.locationId) p.set('loc', String(f.locationId));
+  for (const k of FILTER_KEYS) if (f[k] != null && f[k] !== '' && !(Array.isArray(f[k]) && !(f[k] as unknown[]).length)) p.set(k, str(f[k]));
+  p.set('view', 'list');
+  return p;
+}

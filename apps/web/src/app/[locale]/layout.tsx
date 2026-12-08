@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { dir, isLocale, LOCALES } from '@makan/shared';
 import { getDict } from '@/lib/i18n';
 import { AuthProvider } from '@/lib/auth';
+import { FavoritesProvider } from '@/lib/favorites';
 import '../globals.css';
 
 export function generateStaticParams() {
@@ -27,7 +28,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   if (!isLocale(locale)) notFound();
   return (
     <html lang={locale} dir={dir(locale)}>
-      <body><AuthProvider>{children}</AuthProvider></body>
+      <body><AuthProvider><FavoritesProvider>{children}</FavoritesProvider></AuthProvider></body>
     </html>
   );
 }

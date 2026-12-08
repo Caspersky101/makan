@@ -8,6 +8,8 @@ import { ApiProblem, useAuth } from '@/lib/auth';
 import { errorText, getPublishDict } from '@/lib/i18n-publish';
 import { describeNotification, useNotifications } from '@/lib/notifications';
 import { Icon } from './icons';
+import { ListingStatsPanel } from './listing-stats';
+import { getEngagementDict } from '@/lib/i18n-engagement';
 import { Spinner, TopBar } from './ui';
 import { AddUnitButton, UserMenu } from './user-menu';
 
@@ -77,8 +79,8 @@ export function MyListings({ locale }: { locale: Locale }) {
           ))}
         </div>
 
-        {notes.data && notes.data.unread > 0 && (
-          <Notifications locale={locale} items={notes.data.items.filter((n) => !n.read)} onRead={(ids) => void notes.markRead(ids)} onOpen={(id) => { const l = items.find((i) => i.id === id); if (l) setTab(TABS.review!.includes(l.status) ? 'review' : TABS.live!.includes(l.status) ? 'live' : 'inactive'); }} />
+        {notes.data && notes.data.items.some((n) => !n.read && n.type.startsWith('listing_')) && (
+          <Notifications locale={locale} items={notes.data.items.filter((n) => !n.read && n.type.startsWith('listing_'))} onRead={(ids) => void notes.markRead(ids)} onOpen={(id) => { const l = items.find((i) => i.id === id); if (l) setTab(TABS.review!.includes(l.status) ? 'review' : TABS.live!.includes(l.status) ? 'live' : 'inactive'); }} />
         )}
 
         {error && <p className="mt-4 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
@@ -101,6 +103,9 @@ export function MyListings({ locale }: { locale: Locale }) {
 
 function Row({ l, locale, onAction }: { l: MyListingSummary; locale: Locale; onAction: (a: string) => void }) {
   const t = getPublishDict(locale);
+  const te = getEngagementDict(locale);
+  const [stats, setStats] = useState(false);
+  const hasStats = ['active', 'paused', 'sold', 'rented', 'expired'].includes(l.status);
   const editable = ['draft', 'changes_requested', 'rejected'].includes(l.status);
   const actions: Array<{ a: string; label: string; icon: string; danger?: boolean }> = [];
   if (l.status === 'active') actions.push({ a: 'pause', label: t.pause, icon: 'pause' }, { a: l.purpose === 'sale' ? 'mark_sold' : 'mark_rented', label: l.purpose === 'sale' ? t.markSold : t.markRented, icon: 'check' });
@@ -142,6 +147,12 @@ function Row({ l, locale, onAction }: { l: MyListingSummary; locale: Locale; onA
             <Icon name="edit" size={15} />{t.continueEditing}
           </Link>
         )}
+        {hasStats && (
+          <button type="button" onClick={() => setStats((x) => !x)} aria-expanded={stats}
+            className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium ${stats ? 'bg-ink text-white' : 'hover:bg-sand-100'}`}>
+            <Icon name="chart" size={15} />{stats ? te.hideStats : te.stats}
+          </button>
+        )}
         {['active', 'sold', 'rented'].includes(l.status) && (
           <Link href={`/${locale}/listing/${l.ref}`} className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium hover:bg-sand-100">
             <Icon name="eye" size={15} />{t.view}
@@ -154,6 +165,7 @@ function Row({ l, locale, onAction }: { l: MyListingSummary; locale: Locale; onA
           </button>
         ))}
       </div>
+      {stats && <div className="border-t border-sand-100"><ListingStatsPanel listingId={l.id} locale={locale} /></div>}
     </li>
   );
 }
@@ -167,7 +179,7 @@ function Notifications({ locale, items, onRead, onOpen }: {
     <section className="mt-5 rounded-3xl bg-white p-4 shadow-[0_4px_18px_rgba(0,0,0,0.04)]" aria-label={t.notifications}>
       <div className="flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 font-semibold"><Icon name="alert" size={18} />{t.notifications}<span className="rounded-full bg-accent px-2 text-[12px] text-white">{items.length}</span></h2>
-        <button type="button" onClick={() => onRead()} className="text-[13px] text-muted hover:text-ink">{t.markAllRead}</button>
+        <button type="button" onClick={() => onRead(items.map((n) => n.id))} className="text-[13px] text-muted hover:text-ink">{t.markAllRead}</button>
       </div>
       <ul className="mt-3 divide-y divide-sand-100">
         {items.map((n) => {

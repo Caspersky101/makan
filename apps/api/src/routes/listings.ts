@@ -3,6 +3,8 @@ import { z } from 'zod';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { listQuerySchema, reportSchema, type ListResponse, type ListingDetails } from '@makan/shared';
 import { inLaunchedArea, listingWhere } from '../lib/filters-sql';
+import { readAccessToken } from '../lib/auth';
+import { bumpDaily } from './engagement';
 import { cardCols, loadLocationRefs, mediaUrl, ORDER_BY, toCard } from '../lib/cards';
 
 const localeQuery = z.object({ locale: z.enum(['ar', 'en']).default('ar') });
@@ -70,12 +72,19 @@ export const listingRoutes: FastifyPluginAsyncZod = async (app) => {
     schema: { tags: ['listings'], summary: 'Reveal contact numbers and record a lead', params: refParams, body: z.object({ channel: z.enum(['call', 'whatsapp']) }) },
   }, async (req, reply) => {
     const rows = (await app.db.execute(sql`
-      SELECT l.id, l.contact_phone, l.contact_whatsapp FROM listings l
+      SELECT l.id, l.owner_user_id, l.contact_phone, l.contact_whatsapp FROM listings l
       WHERE l.ref_code = ${req.params.ref} AND l.status = 'active' AND l.deleted_at IS NULL AND ${inLaunchedArea}`)) as unknown as Record<string, any>[];
     const r = rows[0];
     if (!r) return reply.code(404).send({ error: 'not_found' });
-    await app.db.execute(sql`INSERT INTO leads (id, listing_id, channel) VALUES (gen_random_uuid(), ${r.id}, ${req.body.channel})`);
-    await app.db.execute(sql`UPDATE listings SET leads_count = leads_count + 1 WHERE id = ${r.id}`);
+    // Signed-in visitors are linked to the lead; the owner checking their own numbers is not a lead.
+    const user = await readAccessToken(app.auth, req);
+    if (user?.id !== r.owner_user_id) {
+      await app.db.transaction(async (tx) => {
+        await tx.execute(sql`INSERT INTO leads (id, listing_id, user_id, channel) VALUES (gen_random_uuid(), ${r.id}, ${user?.id ?? null}, ${req.body.channel})`);
+        await tx.execute(sql`UPDATE listings SET leads_count = leads_count + 1 WHERE id = ${r.id}`);
+        await tx.execute(bumpDaily('leads', r.id));
+      });
+    }
     return { phone: r.contact_phone, whatsapp: r.contact_whatsapp };
   });
 

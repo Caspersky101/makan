@@ -12,7 +12,8 @@
 | 2. Accounts & publishing | ✅ Phone sign-in, owner accounts, add-listing wizard, photos, my listings |
 | 3. Moderation & admin | ✅ Review queue with fraud signals, reports, users, areas, notifications, expiry |
 | 4. Projects & profiles | ⏳ Area pages and search-engine basics done; developer projects and company profiles next |
-| 5–7 | Planned (see architecture doc) |
+| 6. Engagement | ⏳ Favourites, view counting, owner statistics, saved searches with alerts done; in-app chat and SMS/push next |
+| 5, 7 | Planned (see architecture doc) |
 
 ## Layout
 
@@ -70,7 +71,9 @@ No public endpoint selects `location`; `apps/api/test/api.test.ts` checks this.
 ```bash
 pnpm typecheck
 pnpm test        # unit tests + API integration tests (uses TEST_DATABASE_URL, seeded automatically)
-pnpm --filter @makan/web e2e   # browser walk-through of reporting and moderation (needs the dev stack running)
+pnpm --filter @makan/web e2e   # browser walk-throughs: moderation, on-site check, area pages, engagement
+                               # (needs the dev stack running; sign-in allows 10 codes per 10 minutes, so restart
+                               # the API between full runs)
 ```
 
 ## Schema changes
@@ -129,3 +132,22 @@ PostGIS types) and `pnpm db:migrate`.
   `RealEstateListing`). `NEXT_PUBLIC_SITE_URL` sets the public origin; `robots.txt` blocks everything unless
   `NEXT_PUBLIC_SITE_INDEXABLE=1` (production only).
 - API: `GET /v1/areas/page?path=&purpose=&category=` and `GET /v1/sitemap`.
+
+## Phase 6 — engagement (in progress)
+
+- **Favourites:** heart on every card and on the listing page; `/ar/account/favorites` lists them, and says how
+  many saved listings are no longer live.
+- **Views and contacts:** a listing page counts one view per visitor per day (signed-in user, or a hash of
+  IP + browser). Bots and the owner are not counted. Calls/WhatsApp taps record who tapped, except the owner.
+  Both feed `listing_stats_daily` (Cairo days).
+- **Owner statistics:** "الإحصائيات" in My listings shows views, contacts and saves for the last 30 days, a
+  daily views chart, all-time totals, and a comparison with similar listings (shown only when at least five of
+  them have history).
+- **Saved searches:** "احفظ البحث" on the map saves the current filters (up to 20 per account) with alerts on
+  every new match, once a day, or off. `/ar/account/searches` shows how many listings are new since you last
+  opened each search.
+- **Alerts:** a job every 15 minutes (in the API; `JOBS=0` turns it off; `pnpm jobs:alerts` runs it once)
+  sends an in-app notification for newly published matches. It also clears view marks older than two days.
+  `/ar/account/notifications` lists all notifications.
+- API: `POST /v1/listings/:ref/view`, `/v1/me/favorites…`, `/v1/me/saved-searches…`,
+  `GET /v1/me/listings/:id/stats`.

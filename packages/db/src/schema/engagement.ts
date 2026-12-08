@@ -8,7 +8,7 @@ export const favorites = pgTable('favorites', {
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   listingId: uuid('listing_id').notNull().references(() => listings.id, { onDelete: 'cascade' }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-}, (t) => [primaryKey({ columns: [t.userId, t.listingId] })]);
+}, (t) => [primaryKey({ columns: [t.userId, t.listingId] }), index('favorites_listing_idx').on(t.listingId)]);
 
 export const savedSearches = pgTable('saved_searches', {
   id: id(),
@@ -18,8 +18,10 @@ export const savedSearches = pgTable('saved_searches', {
   area: geographyPolygon('area'),
   notify: e.notifyModeEnum('notify').notNull().default('daily'),
   lastNotifiedAt: timestamp('last_notified_at', { withTimezone: true }),
+  /** Listings published after this were not yet checked for alerts. */
+  lastCheckedAt: timestamp('last_checked_at', { withTimezone: true }).notNull().defaultNow(),
   ...timestamps,
-});
+}, (t) => [index('saved_searches_user_idx').on(t.userId)]);
 
 export const leads = pgTable('leads', {
   id: id(),
@@ -62,3 +64,11 @@ export const listingDailyStats = pgTable('listing_daily_stats', {
   leads: integer('leads').notNull().default(0),
   favorites: integer('favorites').notNull().default(0),
 }, (t) => [primaryKey({ columns: [t.listingId, t.day] })]);
+
+/** One row per listing, viewer and day: a view is counted once a day per person. Old days are pruned. */
+export const listingViewMarks = pgTable('listing_view_marks', {
+  listingId: uuid('listing_id').notNull().references(() => listings.id, { onDelete: 'cascade' }),
+  /** User id, or a hash of the visitor's address and browser. */
+  viewer: text('viewer').notNull(),
+  day: date('day').notNull(),
+}, (t) => [primaryKey({ columns: [t.listingId, t.viewer, t.day] }), index('listing_view_marks_day_idx').on(t.day)]);

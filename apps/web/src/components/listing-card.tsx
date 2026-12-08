@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { formatArea, formatPriceFull, formatPriceShort, label, type ListingCard as Card, type Locale } from '@makan/shared';
 import { getDict } from '@/lib/i18n';
 import { Icon } from './icons';
+import { FavoriteButton } from './favorite-button';
 
 /**
  * Demo listings have no photos: they show a neutral illustration instead (published listings
@@ -12,11 +13,12 @@ const illustration = (group: string, slug: string) =>
     : group === 'residential' ? '/illustrations/interior-light.svg' : '/illustrations/tower.svg';
 
 /** Photo, or an illustration while a (demo) listing has no photos. */
-export function CardImage({ card, className = '' }: { card: Card; className?: string }) {
+export function CardImage({ card, className = '', locale }: { card: Card; className?: string; locale?: Locale }) {
   return (
     <div className={`relative overflow-hidden bg-sand-100 ${className}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={card.coverUrl ?? illustration(card.category.group, card.category.slug)} alt="" className="h-full w-full object-cover" loading="lazy" />
+      {locale && <FavoriteButton refCode={card.ref} locale={locale} className="absolute end-2 top-2 h-8 w-8" size={16} />}
       {card.featured && (
         <span className="absolute start-2 top-2 inline-flex items-center gap-1 rounded-full bg-promo px-2 py-0.5 text-[11px] font-semibold text-ink">
           <Icon name="star" size={12} fill="currentColor" />
@@ -75,7 +77,7 @@ export function ListingCard({ card, locale, active, onHover }: {
       // Hover handlers only on the map page (client); area pages render this on the server.
       {...(onHover ? { onMouseEnter: () => onHover(card.ref), onMouseLeave: () => onHover(null) } : {})}
       className={`group flex gap-3 overflow-hidden rounded-3xl border bg-white p-2 shadow-[0_6px_20px_rgba(0,0,0,0.05)] transition hover:shadow-[0_12px_30px_rgba(0,0,0,0.09)] ${active ? 'border-ink' : 'border-transparent'}`}>
-      <CardImage card={card} className="h-28 w-32 shrink-0 rounded-2xl sm:h-32 sm:w-40" />
+      <CardImage card={card} locale={locale} className="h-28 w-32 shrink-0 rounded-2xl sm:h-32 sm:w-40" />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5 py-0.5">
         <div className="flex items-baseline justify-between gap-2">
           <p className="text-[17px] font-bold">{formatPriceFull(card.price, locale, card.pricePeriod)}</p>

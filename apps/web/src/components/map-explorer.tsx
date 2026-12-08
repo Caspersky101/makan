@@ -18,6 +18,9 @@ import { FiltersSheet } from './filters-sheet';
 import { ListingCard } from './listing-card';
 import { Icon, Logo } from './icons';
 import { AddUnitButton, UserMenu } from './user-menu';
+import { SaveSearchDialog } from './account-pages';
+import { useAuth } from '@/lib/auth';
+import { getEngagementDict } from '@/lib/i18n-engagement';
 
 const MAPS_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? '';
 const MAP_ID = process.env.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID || 'DEMO_MAP_ID';
@@ -169,6 +172,22 @@ function Explorer({ locale, initial, categories }: { locale: Locale; initial: Se
   };
 
   const filterCount = activeFilterCount(state.filters);
+
+  // Save the current search (filters, type and area; not the map viewport).
+  const auth = useAuth();
+  const te = getEngagementDict(locale);
+  const [saving, setSaving] = useState(false);
+  const [savedNote, setSavedNote] = useState(false);
+  const startSave = () => {
+    if (auth.status !== 'user') { window.location.href = `/${locale}/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`; return; }
+    setSaving(true);
+  };
+  const searchName = [
+    state.categories.length ? state.categories.map((slug) => { const c = categories.find((x) => x.slug === slug); return c ? (locale === 'ar' ? c.nameAr : c.nameEn) : slug; }).join(locale === 'ar' ? ' و' : ' & ') : (locale === 'ar' ? 'عقارات' : 'Properties'),
+    label('purpose', state.purpose, locale),
+    locationName ? `${locale === 'ar' ? 'في' : 'in'} ${locationName}` : '',
+  ].filter(Boolean).join(' ');
+  const savedFilters = Object.fromEntries(toApiParams(state).entries());
   const total = mapData?.total ?? list?.total;
   const isList = state.view === 'list';
   const otherLocale = locale === 'ar' ? 'en' : 'ar';
@@ -232,11 +251,21 @@ function Explorer({ locale, initial, categories }: { locale: Locale; initial: Se
         </div>
       </header>
 
+      {saving && <SaveSearchDialog locale={locale} defaultName={searchName} filters={savedFilters}
+        onClose={(ok) => { setSaving(false); if (ok) { setSavedNote(true); setTimeout(() => setSavedNote(false), 4000); } }} />}
+      {savedNote && (
+        <p role="status" className="fixed inset-x-4 top-4 z-50 mx-auto max-w-md rounded-2xl bg-ink px-4 py-3 text-center text-[14px] text-white shadow-xl">
+          {te.saved} <Link href={`/${locale}/account/searches`} className="underline">{te.searches}</Link>
+        </p>
+      )}
       {/* ---------- body: list panel + map ---------- */}
       <main className="relative flex min-h-0 flex-1">
         <aside className={`${isList ? 'flex' : 'hidden lg:flex'} min-h-0 w-full flex-col bg-transparent ${isList ? '' : 'lg:w-[440px] lg:shrink-0'}`}>
           <div className="flex items-center justify-between gap-2 px-4 py-3">
             <p className="text-sm font-semibold" aria-live="polite">{total != null ? t.results(total) : t.loading}</p>
+            <button type="button" onClick={startSave} className="ms-auto inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-3.5 text-sm font-medium hover:bg-sand-50">
+              <Icon name="bookmark" size={16} />{te.saveSearch}
+            </button>
             <select value={state.sort} onChange={(e) => update({ sort: e.target.value as SearchState['sort'] })} aria-label={t.sort}
               className="h-9 rounded-full border border-sand-200 bg-white px-3 text-sm outline-none">
               {LIST_SORTS.map((s) => <option key={s} value={s}>{t.sorts[s]}</option>)}
