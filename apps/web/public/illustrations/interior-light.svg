@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+<defs>
+<linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6F4F0"/><stop offset="1" stop-color="#E9E5DF"/></linearGradient>
+<linearGradient id="out" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CFDDE3"/><stop offset="1" stop-color="#F1ECE4"/></linearGradient>
+<linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D9C7B2"/><stop offset="1" stop-color="#C3AD94"/></linearGradient>
+<linearGradient id="sofa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9E4DC"/><stop offset="1" stop-color="#D6CFC4"/></linearGradient>
+</defs>
+<rect width="800" height="600" fill="url(#wall)"/>
+<path d="M330 400 V140 a150 150 0 0 1 300 0 V400 Z" fill="url(#out)"/>
+<path d="M330 400 V140 a150 150 0 0 1 300 0 V400" stroke="#2E2C2B" stroke-width="7" fill="none"/>
+<path d="M480 -10 V400 M330 250 H630" stroke="#2E2C2B" stroke-width="4"/>
+<g fill="#7E9C6A"><circle cx="400" cy="380" r="36"/><circle cx="560" cy="372" r="44"/></g>
+<rect x="0" y="420" width="800" height="180" fill="url(#floor)"/>
+<ellipse cx="380" cy="520" rx="270" ry="42" fill="#EFE9E0"/>
+<rect x="110" y="330" width="390" height="120" rx="30" fill="url(#sofa)"/>
+<rect x="110" y="296" width="390" height="70" rx="28" fill="#DED7CC"/>
+<rect x="90" y="340" width="56" height="110" rx="24" fill="#CFC7BB"/><rect x="464" y="340" width="56" height="110" rx="24" fill="#CFC7BB"/>
+<rect x="170" y="316" width="92" height="62" rx="16" fill="#8C1D33"/><rect x="350" y="316" width="92" height="62" rx="16" fill="#B8A894"/>
+<ellipse cx="390" cy="492" rx="80" ry="14" fill="#2E2C2B"/>
+<rect x="640" y="430" width="74" height="80" rx="12" fill="#D8CEC1"/>
+<path d="M677 430 C 650 370, 630 350, 610 310 M677 430 C 690 360, 720 340, 740 300 M677 430 C 676 370, 680 330, 690 290" stroke="#5E7A4E" stroke-width="9" stroke-linecap="round" fill="none"/>
+<g fill="#6E8A5C"><ellipse cx="610" cy="310" rx="22" ry="12"/><ellipse cx="740" cy="300" rx="22" ry="12"/><ellipse cx="690" cy="290" rx="20" ry="12"/><ellipse cx="640" cy="362" rx="18" ry="10"/><ellipse cx="714" cy="352" rx="18" ry="10"/></g>
+<path d="M90 110 v190" stroke="#2E2C2B" stroke-width="4"/><path d="M58 110 h64 l-10 -38 h-44z" fill="#2E2C2B"/>
+</svg>

@@ -16,14 +16,14 @@ export function parseNum(s: string): number | null {
 export function TopBar({ locale, title, back, right }: { locale: Locale; title?: string; back?: string; right?: React.ReactNode }) {
   const t = getDict(locale);
   return (
-    <header className="sticky top-0 z-30 border-b border-sand-200 bg-white/95 backdrop-blur">
+    <header className="sticky top-0 z-30 bg-[#f4f4f4]/85 backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-5xl items-center gap-3 px-4">
         {back ? (
-          <Link href={back} aria-label={t.back} className="grid h-9 w-9 place-items-center rounded-full hover:bg-sand-100">
+          <Link href={back} aria-label={t.back} className="grid h-10 w-10 place-items-center rounded-full bg-white shadow-[0_2px_10px_rgba(0,0,0,0.06)] hover:bg-sand-50">
             <Icon name="chevron" className="ltr:rotate-180" />
           </Link>
         ) : (
-          <Link href={`/${locale}`} className="flex items-center gap-1.5"><Logo size={30} /><span className="text-lg font-bold text-brand-900">{t.brand}</span></Link>
+          <Link href={`/${locale}`} className="flex items-center gap-1.5"><Logo size={30} /><span className="text-lg font-semibold tracking-tight">{t.brand}</span></Link>
         )}
         {title && <h1 className="truncate text-[16px] font-semibold">{title}</h1>}
         <div className="ms-auto flex items-center gap-2">{right}</div>
@@ -49,7 +49,7 @@ export function Field({ label, hint, error, children, optional, group = false }:
   );
 }
 
-export const inputCls = 'h-12 w-full rounded-xl border border-sand-200 bg-white px-3.5 text-[15px] outline-none transition focus:border-brand-600 focus:ring-2 focus:ring-brand-100 disabled:bg-sand-100';
+export const inputCls = 'h-12 w-full rounded-2xl border border-sand-200 bg-white px-3.5 text-[15px] outline-none transition focus:border-brand-600 focus:ring-2 focus:ring-brand-100 disabled:bg-sand-100';
 
 export function NumberInput({ value, onChange, placeholder, suffix, grouping = false, ...rest }: {
   value: number | null | undefined; onChange: (v: number | null) => void; placeholder?: string; suffix?: string; grouping?: boolean;
@@ -120,13 +120,13 @@ export function Button({ children, variant = 'primary', loading, className = '',
 } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
   const v = {
     primary: 'bg-brand-700 text-white hover:bg-brand-600 disabled:bg-brand-200',
-    secondary: 'border border-sand-200 bg-white hover:border-brand-500 disabled:opacity-50',
+    secondary: 'border border-sand-300 bg-white hover:border-ink disabled:opacity-50',
     ghost: 'hover:bg-sand-100 disabled:opacity-50',
     danger: 'border border-red-200 bg-white text-red-600 hover:bg-red-50',
   }[variant];
   return (
     <button type="button" {...rest} disabled={rest.disabled || loading}
-      className={`inline-flex h-12 items-center justify-center gap-2 rounded-xl px-5 text-[15px] font-semibold transition ${v} ${className}`}>
+      className={`inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 text-[15px] font-semibold transition ${v} ${className}`}>
       {loading && <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />}
       {children}
     </button>

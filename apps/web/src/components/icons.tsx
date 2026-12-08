@@ -54,13 +54,13 @@ export function categoryIcon(group: string, slug: string): IconName {
   return ({ commercial: 'store', administrative: 'briefcase', medical: 'stethoscope', land: 'land', hospitality: 'umbrella' } as Record<string, IconName>)[group] ?? 'building';
 }
 
-/** Makan brand mark: an arched doorway (Egyptian building entrance) with a gold pin dot above. */
+/** Makan brand mark: an arched doorway (Egyptian building entrance) with a burgundy pin dot above. */
 export function Logo({ size = 32, dark = false }: { size?: number; dark?: boolean }) {
   return (
     <svg width={size} height={size} viewBox="0 0 96 96" aria-hidden>
-      <rect x="14" y="8" width="68" height="80" rx="34" fill="var(--color-brand-600)" />
+      <rect x="14" y="8" width="68" height="80" rx="34" fill="var(--color-ink)" />
       <path d="M34 88V52a14 14 0 0 1 28 0v36Z" fill={dark ? 'var(--color-ink)' : '#fff'} />
-      <circle cx="48" cy="30" r="7" fill="var(--color-promo)" />
+      <circle cx="48" cy="30" r="7" fill="var(--color-accent)" />
     </svg>
   );
 }

@@ -1,69 +1,81 @@
 @import 'tailwindcss';
-@import '@fontsource/readex-pro/400.css';
-@import '@fontsource/readex-pro/500.css';
-@import '@fontsource/readex-pro/600.css';
-@import '@fontsource/readex-pro/700.css';
+@import '@fontsource/alexandria/300.css';
+@import '@fontsource/alexandria/400.css';
+@import '@fontsource/alexandria/500.css';
+@import '@fontsource/alexandria/600.css';
+@import '@fontsource/alexandria/700.css';
 
 /*
- * Makan (مكان) brand tokens.
- * Makan blue on the pin and buttons (pops against Google's beige/green/light-blue map),
- * night ink for text and dark surfaces, gold for paid/featured, green for verification.
- * Purpose colours differ in lightness as well as hue, so they stay distinguishable.
+ * Makan (مكان) brand tokens: calm and light, black and white, the photos do the talking.
+ * Black for actions and selection, soft greys for surfaces, one burgundy accent for
+ * "verified on site" and the selected unit on the map. `brand-*` is the action scale
+ * (near-black), kept under that name so every component follows the theme.
  */
 @theme {
-  --font-sans: 'Readex Pro', system-ui, sans-serif;
-  --color-brand-50: #f4f2ff;
-  --color-brand-100: #e6e3ff;
-  --color-brand-200: #ccc6ff;
-  --color-brand-500: #6a5cff;
-  --color-brand-600: #4b3bff;
-  --color-brand-700: #4b3bff;
-  --color-brand-900: #100f26;
-  --color-sand-50: #f8f7fc;
-  --color-sand-100: #efedf7;
-  --color-sand-200: #e0ddee;
-  --color-ink: #100f26;
-  --color-muted: #5e5b7a;
-  --color-rent: #0b7f73;
-  --color-daily: #d2602a;
-  --color-promo: #ffb547;
-  --color-verified: #1f9a5e;
+  --font-sans: 'Alexandria', system-ui, sans-serif;
+  --color-brand-50: #f3f3f3;
+  --color-brand-100: #e9e9e9;
+  --color-brand-200: #d9d9d9;
+  --color-brand-300: #c4c4c4;
+  --color-brand-500: #3a3a3a;
+  --color-brand-600: #2a2a2a;
+  --color-brand-700: #111111;
+  --color-brand-800: #111111;
+  --color-brand-900: #111111;
+  --color-sand-50: #f2f2f2;
+  --color-sand-100: #ebebeb;
+  --color-sand-200: #e0e0e0;
+  --color-sand-300: #cfcfcf;
+  --color-ink: #111111;
+  --color-muted: #6b6b6b;
+  --color-accent: #8c1d33;
+  --color-accent-50: #f7ebee;
+  --color-rent: #0b6b61;
+  --color-daily: #b5531f;
+  --color-promo: #e0a23b;
+  --color-verified: #8c1d33;
+  --radius-2xl: 1.25rem;
+  --radius-3xl: 1.75rem;
 }
 
 html, body { height: 100%; }
-body { @apply bg-sand-50 text-ink antialiased; }
+html { background: #ececec; }
+body { @apply text-ink antialiased; min-height: 100dvh; background: linear-gradient(180deg, #f6f6f6 0, #ececec 900px) no-repeat, #ececec; }
 
 /* ---- map markers (rendered as Advanced Marker content) ---- */
 .price-pin {
-  --pin: var(--color-brand-700);
+  --pin: #fff;
+  --pin-text: var(--color-ink);
   position: relative;
-  padding: 4px 9px;
+  padding: 5px 10px;
   border-radius: 10px;
   background: var(--pin);
-  color: #fff;
+  color: var(--pin-text);
   font: 600 12px/1.35 var(--font-sans);
   white-space: nowrap;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.14);
   transition: transform 120ms ease, background 120ms ease;
   cursor: pointer;
 }
+/* Purpose shows as a small dot (sale: black, rent: green, daily: orange). */
+.price-pin { padding-inline-start: 20px; }
 .price-pin::after {
   content: '';
   position: absolute;
-  inset-inline-start: 50%;
-  bottom: -5px;
-  translate: -50% 0;
-  border: 5px solid transparent;
-  border-top-color: var(--pin);
-  border-bottom: 0;
+  inset-inline-start: 8px;
+  top: 50%;
+  translate: 0 -50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-ink);
 }
-[dir='rtl'] .price-pin::after { translate: 50% 0; }
-.price-pin[data-purpose='rent'] { --pin: var(--color-rent); }
-.price-pin[data-purpose='daily'] { --pin: var(--color-daily); }
-.price-pin[data-promoted='true'] { --pin: var(--color-promo); color: var(--color-ink); z-index: 2; }
-.price-pin[data-promoted='true']::before { content: '★ '; }
-.price-pin[data-verified='true']:not([data-promoted='true'])::before {
-  /* "Verified on site": a small green check on the pin's corner. */
+.price-pin[data-purpose='rent']::after { background: var(--color-rent); }
+.price-pin[data-purpose='daily']::after { background: var(--color-daily); }
+.price-pin[data-promoted='true'] { --pin: var(--color-ink); --pin-text: #fff; z-index: 2; }
+.price-pin[data-promoted='true']::after { background: var(--color-promo); }
+.price-pin[data-verified='true']:not([data-selected='true'])::before {
+  /* "Verified on site": a small burgundy check on the pin's corner. */
   content: '✓';
   position: absolute;
   top: -6px;
@@ -73,12 +85,13 @@ body { @apply bg-sand-50 text-ink antialiased; }
   width: 15px;
   height: 15px;
   border-radius: 999px;
-  background: var(--color-verified);
+  background: var(--color-accent);
   border: 2px solid #fff;
   font: 700 8px/1 var(--font-sans);
   color: #fff;
 }
-.price-pin[data-selected='true'] { --pin: var(--color-ink); color: #fff; transform: scale(1.12); z-index: 3; }
+.price-pin[data-selected='true'] { --pin: var(--color-accent); --pin-text: #fff; transform: scale(1.12); z-index: 3; box-shadow: 0 8px 20px rgb(140 29 51 / 0.4); }
+.price-pin[data-selected='true']::after { background: #fff; }
 .price-pin:hover { transform: scale(1.08); }
 
 .cluster-pin {
@@ -91,12 +104,12 @@ body { @apply bg-sand-50 text-ink antialiased; }
   background: var(--color-ink);
   color: #fff;
   font: 700 13px/1 var(--font-sans);
-  border: 3px solid var(--color-brand-600);
-  box-shadow: 0 0 0 6px rgb(75 59 255 / 0.2), 0 2px 6px rgb(0 0 0 / 0.25);
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 7px rgb(17 17 17 / 0.08), 0 4px 12px rgb(0 0 0 / 0.18);
   cursor: pointer;
 }
 .cluster-pin[data-size='m'] { min-width: 42px; height: 42px; }
-.cluster-pin[data-size='l'] { min-width: 50px; height: 50px; font-size: 14px; }
+.cluster-pin[data-size='l'] { min-width: 50px; height: 50px; font-size: 14px; background: var(--color-accent); box-shadow: 0 0 0 9px rgb(140 29 51 / 0.12), 0 4px 12px rgb(0 0 0 / 0.18); }
 
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }

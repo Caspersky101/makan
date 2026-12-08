@@ -60,13 +60,13 @@ export default async function ListingPage({ params }: { params: Params }) {
   const yes = locale === 'ar' ? 'نعم' : 'Yes';
 
   return (
-    <div className="min-h-dvh bg-sand-50">
-      <header className="sticky top-0 z-20 border-b border-sand-200 bg-white/95 backdrop-blur">
+    <div className="min-h-dvh">
+      <header className="sticky top-0 z-20 bg-[#f4f4f4]/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
           <Link href={`/${locale}`} className="flex items-center gap-1.5">
-            <Logo size={30} /><span className="text-lg font-bold text-brand-900">{t.brand}</span>
+            <Logo size={30} /><span className="text-lg font-semibold tracking-tight">{t.brand}</span>
           </Link>
-          <Link href={onMapHref} className="ms-auto inline-flex h-9 items-center gap-1.5 rounded-full border border-sand-200 px-3.5 text-sm hover:border-brand-500">
+          <Link href={onMapHref} className="ms-auto inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-4 text-sm shadow-[0_2px_10px_rgba(0,0,0,0.06)] hover:bg-sand-50">
             <Icon name="map" size={17} />{t.openOnMap}
           </Link>
         </div>
@@ -88,7 +88,7 @@ export default async function ListingPage({ params }: { params: Params }) {
           {l.media.length > 0 ? (
             <div className="space-y-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={l.media[0]!.url} alt={l.title} className="aspect-[16/9] w-full rounded-3xl bg-sand-100 object-cover" />
+              <img src={l.media[0]!.url} alt={l.title} className="aspect-[16/9] w-full rounded-[2rem] bg-sand-100 object-cover" />
               {l.media.length > 1 && (
                 <div className="no-scrollbar flex gap-2 overflow-x-auto">
                   {l.media.slice(1).map((m) => (
@@ -101,30 +101,30 @@ export default async function ListingPage({ params }: { params: Params }) {
               )}
             </div>
           ) : (
-            <CardImage card={l} className="aspect-[16/9] w-full rounded-3xl" />
+            <CardImage card={l} className="aspect-[16/9] w-full rounded-[2rem]" />
           )}
 
           <section>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-brand-700">{locale === 'ar' ? l.category.nameAr : l.category.nameEn}</span>
+              <span className="rounded-full bg-ink px-3 py-1 text-xs font-medium text-white">{locale === 'ar' ? l.category.nameAr : l.category.nameEn}</span>
               {l.featured && <span className="rounded-full bg-promo px-3 py-1 text-xs font-semibold">{t.featured}</span>}
               {l.verifiedOnSite && <span className="inline-flex items-center gap-1 rounded-full bg-verified/10 px-3 py-1 text-xs font-semibold text-verified"><Icon name="verified" size={14} />{t.verifiedOnSite}</span>}
               {l.priceNegotiable && <span className="rounded-full bg-sand-100 px-3 py-1 text-xs">{t.negotiable}</span>}
             </div>
-            <h1 className="mt-3 text-2xl font-bold leading-snug">{l.title}</h1>
+            <h1 className="mt-3 text-2xl font-semibold leading-snug">{l.title}</h1>
             <p className="mt-1 flex items-center gap-1 text-muted"><Icon name="pin" size={16} />{locationLine(l, locale)}{l.streetName ? ` · ${l.streetName}` : ''}</p>
-            <p className="mt-4 text-3xl font-bold text-brand-900">{formatPriceFull(l.price, locale, l.pricePeriod)}</p>
+            <p className="mt-4 text-3xl font-bold tracking-tight">{formatPriceFull(l.price, locale, l.pricePeriod)}</p>
             {l.pricePerM2 && l.purpose === 'sale' && <p className="mt-1 text-sm text-muted">{t.pricePerM2}: {formatPriceFull(l.pricePerM2, locale)}</p>}
           </section>
 
           <section className="grid grid-cols-3 gap-2 sm:max-w-md">
-            {l.bedrooms != null && <div className="rounded-2xl bg-white p-3 text-center ring-1 ring-sand-200"><Icon name="bed" className="mx-auto text-brand-600" /><p className="mt-1 text-sm font-medium">{t.beds(l.bedrooms)}</p></div>}
-            {l.bathrooms != null && <div className="rounded-2xl bg-white p-3 text-center ring-1 ring-sand-200"><Icon name="bath" className="mx-auto text-brand-600" /><p className="mt-1 text-sm font-medium">{t.baths(l.bathrooms)}</p></div>}
-            {l.areaM2 != null && <div className="rounded-2xl bg-white p-3 text-center ring-1 ring-sand-200"><Icon name="area" className="mx-auto text-brand-600" /><p className="mt-1 text-sm font-medium">{formatArea(l.areaM2, locale)}</p></div>}
+            {l.bedrooms != null && <div className="rounded-2xl bg-white p-3 text-center shadow-[0_4px_18px_rgba(0,0,0,0.04)]"><Icon name="bed" className="mx-auto text-ink" /><p className="mt-1 text-sm font-medium">{t.beds(l.bedrooms)}</p></div>}
+            {l.bathrooms != null && <div className="rounded-2xl bg-white p-3 text-center shadow-[0_4px_18px_rgba(0,0,0,0.04)]"><Icon name="bath" className="mx-auto text-ink" /><p className="mt-1 text-sm font-medium">{t.baths(l.bathrooms)}</p></div>}
+            {l.areaM2 != null && <div className="rounded-2xl bg-white p-3 text-center shadow-[0_4px_18px_rgba(0,0,0,0.04)]"><Icon name="area" className="mx-auto text-ink" /><p className="mt-1 text-sm font-medium">{formatArea(l.areaM2, locale)}</p></div>}
           </section>
 
           <div className="grid gap-6 md:grid-cols-2">
-            <section className="rounded-3xl bg-white p-5 ring-1 ring-sand-200">
+            <section className="rounded-3xl bg-white p-5 shadow-[0_4px_18px_rgba(0,0,0,0.04)]">
               <h2 className="mb-2 font-semibold">{t.egyptSpecs}</h2>
               <dl>
                 <Fact label={t.payment} value={l.paymentMethod && label('paymentMethod', l.paymentMethod, locale)} />
@@ -139,7 +139,7 @@ export default async function ListingPage({ params }: { params: Params }) {
                 <Fact label={t.maintenance} value={l.maintenanceFee && formatPriceShort(l.maintenanceFee, locale)} />
               </dl>
             </section>
-            <section className="rounded-3xl bg-white p-5 ring-1 ring-sand-200">
+            <section className="rounded-3xl bg-white p-5 shadow-[0_4px_18px_rgba(0,0,0,0.04)]">
               <h2 className="mb-2 font-semibold">{t.keyFacts}</h2>
               <dl>
                 <Fact label={t.ref} value={<span dir="ltr">{l.ref}</span>} />
@@ -158,8 +158,8 @@ export default async function ListingPage({ params }: { params: Params }) {
               <h2 className="mb-3 font-semibold">{t.amenities}</h2>
               <ul className="flex flex-wrap gap-2">
                 {l.amenities.map((a) => (
-                  <li key={a.slug} className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-sm ring-1 ring-sand-200">
-                    <Icon name="check" size={15} className="text-brand-600" />{locale === 'ar' ? a.nameAr : a.nameEn}
+                  <li key={a.slug} className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-sm shadow-[0_4px_18px_rgba(0,0,0,0.04)]">
+                    <Icon name="check" size={15} className="text-ink" />{locale === 'ar' ? a.nameAr : a.nameEn}
                   </li>
                 ))}
               </ul>
@@ -173,12 +173,12 @@ export default async function ListingPage({ params }: { params: Params }) {
 
           <section>
             <h2 className="mb-3 font-semibold">{t.location}</h2>
-            <Link href={onMapHref} className="block overflow-hidden rounded-3xl ring-1 ring-sand-200">
+            <Link href={onMapHref} className="block overflow-hidden rounded-3xl shadow-[0_4px_18px_rgba(0,0,0,0.04)]">
               {mapUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={mapUrl} alt={t.location} className="aspect-[2/1] w-full object-cover" loading="lazy" />
               ) : (
-                <div className="grid aspect-[2/1] place-items-center bg-brand-50 text-brand-700">
+                <div className="grid aspect-[2/1] place-items-center bg-sand-100 text-ink">
                   <span className="inline-flex items-center gap-2 font-medium"><Icon name="map" />{t.openOnMap}</span>
                 </div>
               )}
@@ -194,7 +194,7 @@ export default async function ListingPage({ params }: { params: Params }) {
 
         {/* sidebar */}
         <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start">
-          <div className="rounded-3xl bg-white p-5 ring-1 ring-sand-200">
+          <div className="rounded-3xl bg-white p-5 shadow-[0_4px_18px_rgba(0,0,0,0.04)]">
             <p className="text-sm text-muted">{t.advertiser}</p>
             <p className="mt-1 flex items-center gap-2 text-lg font-semibold">
               {l.advertiser.name}

@@ -177,11 +177,11 @@ function Explorer({ locale, initial, categories }: { locale: Locale; initial: Se
   return (
     <div className="flex h-dvh flex-col">
       {/* ---------- header ---------- */}
-      <header className="z-20 border-b border-sand-200 bg-white/95 backdrop-blur">
+      <header className="z-20 bg-[#f4f4f4]/90 backdrop-blur-md">
         <div className="flex items-center gap-3 px-3 py-2.5 sm:px-5">
           <Link href={`/${locale}`} className="flex shrink-0 items-center gap-1.5">
             <Logo size={34} />
-            <span className="hidden text-xl font-bold text-brand-900 sm:block">{t.brand}</span>
+            <span className="hidden text-xl font-semibold tracking-tight sm:block">{t.brand}</span>
           </Link>
           <div className="min-w-0 flex-1 lg:max-w-xl">
             <SearchBox locale={locale} onPick={onPick} biasBounds={() => mapRef.current?.getBounds() ?? undefined} />
@@ -197,22 +197,21 @@ function Explorer({ locale, initial, categories }: { locale: Locale; initial: Se
         </div>
 
         {/* purpose tabs */}
-        <nav className="flex border-t border-sand-100 px-1 sm:px-4" aria-label="purpose">
+        <nav className="flex gap-1.5 px-3 pb-1 sm:px-5" aria-label="purpose">
           {PURPOSES.map((p) => (
             <button key={p} type="button" onClick={() => setPurpose(p)} aria-pressed={state.purpose === p}
-              className={`relative flex flex-1 items-center justify-center gap-1.5 py-2.5 text-[14px] font-medium transition sm:flex-none sm:px-5 ${state.purpose === p ? 'text-brand-700' : 'text-muted hover:text-ink'}`}>
+              className={`flex h-10 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2 text-[13px] sm:text-[14px] font-medium transition sm:flex-none sm:px-5 ${state.purpose === p ? 'bg-ink text-white' : 'bg-white text-ink/70 hover:text-ink'}`}>
               <Icon name={purposeIcon[p]} size={18} />{label('purpose', p, locale)}
-              {state.purpose === p && <span className="absolute inset-x-3 bottom-0 h-[3px] rounded-full bg-brand-700" />}
             </button>
           ))}
         </nav>
 
         {/* category chips + filters */}
-        <div className="flex items-center gap-2 border-t border-sand-100 px-3 py-2 sm:px-5">
+        <div className="flex items-center gap-2 px-3 py-2 sm:px-5">
           <button type="button" onClick={() => setFiltersOpen(true)}
-            className={`flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium ${filterCount ? 'border-brand-700 bg-brand-50 text-brand-700' : 'border-sand-200 bg-white'}`}>
+            className={`flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium ${filterCount ? 'border-ink bg-ink text-white' : 'border-transparent bg-white'}`}>
             <Icon name="sliders" size={17} />{t.filters}
-            {filterCount > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-brand-700 px-1 text-[11px] text-white">{filterCount}</span>}
+            {filterCount > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] text-white">{filterCount}</span>}
           </button>
           {state.locationId && locationName && (
             <button type="button" onClick={() => { setLocationName(null); update({ locationId: undefined }); }}
@@ -222,10 +221,10 @@ function Explorer({ locale, initial, categories }: { locale: Locale; initial: Se
           )}
           <div className="no-scrollbar flex min-w-0 gap-2 overflow-x-auto">
             <button type="button" onClick={() => toggleCategory(null)}
-              className={`h-9 shrink-0 rounded-full border px-4 text-sm ${state.categories.length === 0 ? 'border-brand-700 bg-brand-700 text-white' : 'border-sand-200 bg-white hover:border-brand-500'}`}>{t.all}</button>
+              className={`h-9 shrink-0 rounded-full border px-4 text-sm ${state.categories.length === 0 ? 'border-brand-700 bg-brand-700 text-white' : 'border-transparent bg-white hover:border-sand-300'}`}>{t.all}</button>
             {purposeCats.map((c) => (
               <button key={c.slug} type="button" onClick={() => toggleCategory(c.slug)} aria-pressed={state.categories.includes(c.slug)}
-                className={`h-9 shrink-0 whitespace-nowrap rounded-full border px-4 text-sm ${state.categories.includes(c.slug) ? 'border-brand-700 bg-brand-700 text-white' : 'border-sand-200 bg-white hover:border-brand-500'}`}>
+                className={`h-9 shrink-0 whitespace-nowrap rounded-full border px-4 text-sm ${state.categories.includes(c.slug) ? 'border-brand-700 bg-brand-700 text-white' : 'border-transparent bg-white hover:border-sand-300'}`}>
                 {locale === 'ar' ? c.nameAr : c.nameEn}
               </button>
             ))}
@@ -235,7 +234,7 @@ function Explorer({ locale, initial, categories }: { locale: Locale; initial: Se
 
       {/* ---------- body: list panel + map ---------- */}
       <main className="relative flex min-h-0 flex-1">
-        <aside className={`${isList ? 'flex' : 'hidden lg:flex'} min-h-0 w-full flex-col border-e border-sand-200 bg-sand-50 ${isList ? '' : 'lg:w-[440px] lg:shrink-0'}`}>
+        <aside className={`${isList ? 'flex' : 'hidden lg:flex'} min-h-0 w-full flex-col bg-transparent ${isList ? '' : 'lg:w-[440px] lg:shrink-0'}`}>
           <div className="flex items-center justify-between gap-2 px-4 py-3">
             <p className="text-sm font-semibold" aria-live="polite">{total != null ? t.results(total) : t.loading}</p>
             <select value={state.sort} onChange={(e) => update({ sort: e.target.value as SearchState['sort'] })} aria-label={t.sort}
@@ -283,11 +282,11 @@ function Explorer({ locale, initial, categories }: { locale: Locale; initial: Se
 
           {areaChanged && !mapFailed && (
             <button type="button" onClick={searchThisArea}
-              className="absolute start-1/2 top-3 z-10 flex h-10 -translate-x-1/2 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-brand-700 shadow-lg ring-1 ring-sand-200 hover:bg-brand-50 rtl:translate-x-1/2">
+              className="absolute start-1/2 top-3 z-10 flex h-10 -translate-x-1/2 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-ink shadow-lg hover:bg-sand-50 rtl:translate-x-1/2">
               <Icon name="search" size={17} />{t.searchThisArea}
             </button>
           )}
-          {loading && <div className="absolute inset-x-0 top-0 z-10 h-0.5 animate-pulse bg-brand-500" />}
+          {loading && <div className="absolute inset-x-0 top-0 z-10 h-0.5 animate-pulse bg-accent" />}
           {selectedRef && <PreviewCard refCode={selectedRef} locale={locale} onClose={() => setSelectedRef(null)} />}
         </section>
 

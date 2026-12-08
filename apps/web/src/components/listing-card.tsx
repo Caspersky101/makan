@@ -1,26 +1,22 @@
 import Link from 'next/link';
 import { formatArea, formatPriceFull, formatPriceShort, label, type ListingCard as Card, type Locale } from '@makan/shared';
 import { getDict } from '@/lib/i18n';
-import { categoryIcon, Icon } from './icons';
+import { Icon } from './icons';
 
-const tone: Record<string, string> = {
-  sale: 'from-brand-100 to-brand-200 text-brand-700',
-  rent: 'from-[#e3f4f1] to-[#c5e8e2] text-rent',
-  daily: 'from-[#fcebe2] to-[#f6d3c0] text-daily',
-};
+/**
+ * Demo listings have no photos: they show a neutral illustration instead (published listings
+ * always have at least three real photos).
+ */
+const illustration = (group: string, slug: string) =>
+  ['villa', 'townhouse', 'twin-house', 'chalet'].includes(slug) ? '/illustrations/villa-day.svg'
+    : group === 'residential' ? '/illustrations/interior-light.svg' : '/illustrations/tower.svg';
 
-/** Photo, or an illustrated placeholder while listings have no photos (demo data). */
+/** Photo, or an illustration while a (demo) listing has no photos. */
 export function CardImage({ card, className = '' }: { card: Card; className?: string }) {
   return (
-    <div className={`relative overflow-hidden bg-gradient-to-br ${tone[card.purpose]} ${className}`}>
-      {card.coverUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={card.coverUrl} alt="" className="h-full w-full object-cover" loading="lazy" />
-      ) : (
-        <div className="grid h-full w-full place-items-center opacity-70">
-          <Icon name={categoryIcon(card.category.group, card.category.slug)} size={44} strokeWidth={1.3} />
-        </div>
-      )}
+    <div className={`relative overflow-hidden bg-sand-100 ${className}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={card.coverUrl ?? illustration(card.category.group, card.category.slug)} alt="" className="h-full w-full object-cover" loading="lazy" />
       {card.featured && (
         <span className="absolute start-2 top-2 inline-flex items-center gap-1 rounded-full bg-promo px-2 py-0.5 text-[11px] font-semibold text-ink">
           <Icon name="star" size={12} fill="currentColor" />
@@ -64,8 +60,8 @@ export function Badges({ card, locale }: { card: Card; locale: Locale }) {
   if (card.purpose !== 'sale' && card.furnishing) b.push(label('furnishing', card.furnishing, locale));
   if (card.saleSource === 'developer') b.push(label('saleSource', 'developer', locale));
   return (
-    <div className="flex flex-wrap gap-1.5">
-      {b.slice(0, 4).map((x) => <span key={x} className="rounded-md bg-sand-100 px-2 py-0.5 text-[11.5px] text-ink/80">{x}</span>)}
+    <div className="flex flex-wrap gap-1.5 overflow-hidden">
+      {b.slice(0, 4).map((x) => <span key={x} className="rounded-full border border-sand-200 bg-white px-2.5 py-0.5 text-[11.5px] text-ink/80">{x}</span>)}
     </div>
   );
 }
@@ -77,11 +73,11 @@ export function ListingCard({ card, locale, active, onHover }: {
   return (
     <Link href={`/${locale}/listing/${card.ref}`}
       onMouseEnter={() => onHover?.(card.ref)} onMouseLeave={() => onHover?.(null)}
-      className={`group flex gap-3 rounded-2xl border bg-white p-2.5 transition hover:shadow-md ${active ? 'border-brand-500 shadow-md' : 'border-sand-200'}`}>
-      <CardImage card={card} className="h-28 w-32 shrink-0 rounded-xl sm:h-32 sm:w-40" />
+      className={`group flex gap-3 overflow-hidden rounded-3xl border bg-white p-2 shadow-[0_6px_20px_rgba(0,0,0,0.05)] transition hover:shadow-[0_12px_30px_rgba(0,0,0,0.09)] ${active ? 'border-ink' : 'border-transparent'}`}>
+      <CardImage card={card} className="h-28 w-32 shrink-0 rounded-2xl sm:h-32 sm:w-40" />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5 py-0.5">
         <div className="flex items-baseline justify-between gap-2">
-          <p className="text-[17px] font-bold text-brand-900">{formatPriceFull(card.price, locale, card.pricePeriod)}</p>
+          <p className="text-[17px] font-bold">{formatPriceFull(card.price, locale, card.pricePeriod)}</p>
         </div>
         <h3 className="line-clamp-1 text-[14px] font-medium group-hover:text-brand-700">{card.title}</h3>
         <p className="flex items-center gap-1 truncate text-[12.5px] text-muted">
