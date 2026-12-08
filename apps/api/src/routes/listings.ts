@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { listQuerySchema, reportSchema, type ListResponse, type ListingDetails } from '@makan/shared';
-import { inLaunchedArea, listingWhere } from '../lib/filters-sql';
+import { inLaunchedArea, listingWhere, nearPoint } from '../lib/filters-sql';
 import { readAccessToken } from '../lib/auth';
 import { bumpDaily } from './engagement';
 import { cardCols, loadLocationRefs, mediaUrl, ORDER_BY, toCard } from '../lib/cards';
@@ -16,10 +16,13 @@ export const listingRoutes: FastifyPluginAsyncZod = async (app) => {
   }, async (req): Promise<ListResponse> => {
     const q = req.query;
     const where = listingWhere(q, q.bbox);
+    const pt = nearPoint(q);
+    // "Nearest" needs a point; without one it falls back to the default order.
+    const order = q.sort === 'nearest' ? (pt ? sql`ST_Distance(l.display_location, ${pt})` : ORDER_BY.recommended!) : ORDER_BY[q.sort]!;
     const [{ total }] = (await app.db.execute(sql`SELECT count(*)::int AS total FROM listings l WHERE ${where}`)) as unknown as [{ total: number }];
     const rows = (await app.db.execute(sql`
       SELECT ${cardCols} FROM listings l JOIN property_categories c ON c.id = l.category_id
-      WHERE ${where} ORDER BY ${ORDER_BY[q.sort]!}, l.id
+      WHERE ${where} ORDER BY ${order}, l.id
       LIMIT ${q.pageSize} OFFSET ${(q.page - 1) * q.pageSize}`)) as unknown as Record<string, any>[];
     const locs = await loadLocationRefs(app.db, rows);
     return { total, page: q.page, pageSize: q.pageSize, items: rows.map((r) => toCard(r, locs, q.locale)) };

@@ -4,15 +4,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { APIProvider, APILoadingStatus, Map, useApiLoadingStatus } from '@vis.gl/react-google-maps';
 import {
-  EGYPT_BOUNDS, LIST_SORTS, PURPOSES, type BBox, type BoundaryFeatureCollection, type CategoryDto, type ListResponse,
+  EGYPT_BOUNDS, LIST_SORTS, NEAR_RADII, PURPOSES, type BBox, type BoundaryFeatureCollection, type CategoryDto, type ListResponse,
   type ListingCard as Card, type Locale, type MapResponse, type Purpose, label,
 } from '@makan/shared';
 import { api, bboxParam } from '@/lib/api';
 import { getDict } from '@/lib/i18n';
 import {
-  activeFilterCount, DEFAULT_CAMERA, toApiParams, toPageParams, type Filters, type SearchState,
+  activeFilterCount, DEFAULT_CAMERA, distanceM, toApiParams, toPageParams, type Filters, type Near, type SearchState,
 } from '@/lib/search-state';
-import { BoundaryLayer, MapBridge, MarkerLayer } from './map-layers';
+import { getNearDict } from '@/lib/i18n-near';
+import { BoundaryLayer, MapBridge, MarkerLayer, NearLayer } from './map-layers';
 import { SearchBox, type SearchPick } from './search-box';
 import { FiltersSheet } from './filters-sheet';
 import { ListingCard } from './listing-card';
@@ -29,6 +30,11 @@ const ZOOM_FOR_LEVEL: Record<string, number> = { governorate: 10, city: 12, dist
 
 const contains = (outer: BBox, inner: BBox) =>
   inner.west >= outer.west - 1e-6 && inner.east <= outer.east + 1e-6 && inner.south >= outer.south - 1e-6 && inner.north <= outer.north + 1e-6;
+
+/** Street level for a small circle, a little wider for bigger ones. */
+const zoomForRadius = (r: number) => (r <= 300 ? 17 : r <= 500 ? 16 : r <= 1000 ? 15 : 14);
+const inEgypt = (lat: number, lng: number) =>
+  lat >= EGYPT_BOUNDS.south && lat <= EGYPT_BOUNDS.north && lng >= EGYPT_BOUNDS.west && lng <= EGYPT_BOUNDS.east;
 
 const purposeIcon: Record<Purpose, string> = { sale: 'villa', rent: 'building', daily: 'umbrella' };
 
@@ -54,6 +60,10 @@ function Explorer({ locale, initial, categories }: { locale: Locale; initial: Se
   const [hoverRef, setHoverRef] = useState<string | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [locationName, setLocationName] = useState<string | null>(null);
+  const tn = getNearDict(locale);
+  const [locating, setLocating] = useState(false);
+  const [nearErr, setNearErr] = useState<string | null>(null);
+  const [nearPlace, setNearPlace] = useState<string | null>(null);
 
   const mapRef = useRef<google.maps.Map | null>(null);
   const programmatic = useRef(false);
@@ -129,11 +139,13 @@ function Explorer({ locale, initial, categories }: { locale: Locale; initial: Se
     if (committed) { qs.set('bbox', bboxParam(committed.bbox)); qs.set('zoom', String(Math.floor(committed.zoom))); }
     const mapReq = committed ? api.map(qs.toString(), ctrl.signal).then(setMapData) : Promise.resolve();
     qs.delete('zoom');
+    // Near me: the list is everything in the circle, nearest first, wherever the map is.
+    if (state.near) qs.delete('bbox');
     qs.set('sort', state.sort); qs.set('page', '1'); qs.set('pageSize', '20'); qs.set('locale', locale);
     const listReq = api.list(qs.toString(), ctrl.signal).then((r) => { setList(r); setListPage(1); });
     Promise.all([mapReq, listReq]).catch(() => {}).finally(() => { if (!ctrl.signal.aborted) setLoading(false); });
     return () => ctrl.abort();
-  }, [committed, apiQs, state.sort, locale, mapFailed]);
+  }, [committed, apiQs, state.sort, state.near, locale, mapFailed]);
 
   useEffect(() => {
     if (!committed || committed.zoom < 11) { setBoundaries(null); return; }
@@ -144,7 +156,7 @@ function Explorer({ locale, initial, categories }: { locale: Locale; initial: Se
 
   const loadMore = async () => {
     const qs = new URLSearchParams(apiQs);
-    if (committed) qs.set('bbox', bboxParam(committed.bbox));
+    if (committed && !state.near) qs.set('bbox', bboxParam(committed.bbox));
     qs.set('sort', state.sort); qs.set('page', String(listPage + 1)); qs.set('pageSize', '20'); qs.set('locale', locale);
     const next = await api.list(qs.toString());
     setList((prev) => (prev ? { ...next, items: [...prev.items, ...next.items] } : next));
@@ -161,11 +173,51 @@ function Explorer({ locale, initial, categories }: { locale: Locale; initial: Se
   };
   const toggleCategory = (slug: string | null) => update({ categories: slug && !state.categories.includes(slug) ? [slug] : [] });
 
+  // ---- near me ----
+  const showNearErr = (m: string) => { setNearErr(m); setTimeout(() => setNearErr(null), 7000); };
+  const goNear = () => {
+    if (!window.isSecureContext) { showNearErr(tn.insecure); return; }
+    if (!('geolocation' in navigator)) { showNearErr(tn.unavailable); return; }
+    setLocating(true); setNearErr(null);
+    navigator.geolocation.getCurrentPosition((pos) => {
+      setLocating(false);
+      const { latitude: lat, longitude: lng } = pos.coords;
+      if (!inEgypt(lat, lng)) { showNearErr(tn.outside); return; }
+      const near: Near = { lat, lng, radius: state.near?.radius ?? NEAR_RADII[0] };
+      setLocationName(null);
+      update({ near, sort: 'nearest', locationId: undefined });
+      flyTo(lat, lng, zoomForRadius(near.radius));
+    }, (err) => { setLocating(false); showNearErr(err.code === err.PERMISSION_DENIED ? tn.denied : tn.unavailable); },
+    { enableHighAccuracy: true, timeout: 12_000, maximumAge: 30_000 });
+  };
+  const setRadius = (radius: number) => {
+    if (!state.near) return;
+    update({ near: { ...state.near, radius } });
+    flyTo(state.near.lat, state.near.lng, zoomForRadius(radius));
+  };
+  const clearNear = () => update({ near: undefined, sort: state.sort === 'nearest' ? 'recommended' : state.sort });
+
+  // Name the spot (street, district) for the saved search: "around 9th Street, Maadi".
+  useEffect(() => {
+    setNearPlace(null);
+    if (!state.near || mapFailed || typeof google === 'undefined' || !google.maps?.Geocoder) return;
+    let live = true;
+    new google.maps.Geocoder().geocode({ location: { lat: state.near.lat, lng: state.near.lng }, language: locale })
+      .then(({ results }) => {
+        const comps = results.flatMap((r) => r.address_components);
+        const pick = (type: string) => comps.find((c) => c.types.includes(type))?.long_name;
+        const place = [pick('route'), pick('sublocality') ?? pick('neighborhood') ?? pick('locality')].filter(Boolean).join(locale === 'ar' ? '، ' : ', ');
+        if (live && place) setNearPlace(place);
+      })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [state.near, locale, mapFailed]);
+
   const onPick = (p: SearchPick) => {
     if (p.kind === 'location') {
       const l = p.location;
       setLocationName(locale === 'ar' ? l.nameAr : l.nameEn);
-      update({ locationId: l.id });
+      update({ locationId: l.id, near: undefined, sort: state.sort === 'nearest' ? 'recommended' : state.sort });
       if (l.bounds) fitBounds(l.bounds); else flyTo(l.lat, l.lng, ZOOM_FOR_LEVEL[l.level] ?? 13);
     } else if (p.viewport) fitBounds(p.viewport, 20);
     else if (p.location) flyTo(p.location.lat(), p.location.lng(), 16);
@@ -182,16 +234,19 @@ function Explorer({ locale, initial, categories }: { locale: Locale; initial: Se
     if (auth.status !== 'user') { window.location.href = `/${locale}/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`; return; }
     setSaving(true);
   };
+  const nextRadius = state.near ? [...NEAR_RADII].sort((a, b) => a - b).find((r) => r > state.near!.radius) : undefined;
   const searchName = [
     state.categories.length ? state.categories.map((slug) => { const c = categories.find((x) => x.slug === slug); return c ? (locale === 'ar' ? c.nameAr : c.nameEn) : slug; }).join(locale === 'ar' ? ' و' : ' & ') : (locale === 'ar' ? 'عقارات' : 'Properties'),
     label('purpose', state.purpose, locale),
-    locationName ? `${locale === 'ar' ? 'في' : 'in'} ${locationName}` : '',
+    state.near ? tn.aroundName(nearPlace ?? tn.myLocation)
+      : locationName ? `${locale === 'ar' ? 'في' : 'in'} ${locationName}` : '',
   ].filter(Boolean).join(' ');
   const savedFilters = Object.fromEntries(toApiParams(state).entries());
   const total = mapData?.total ?? list?.total;
   const isList = state.view === 'list';
   const otherLocale = locale === 'ar' ? 'en' : 'ar';
-  const camera = initial.camera ?? DEFAULT_CAMERA;
+  const camera = initial.camera
+    ?? (initial.near ? { lat: initial.near.lat, lng: initial.near.lng, zoom: zoomForRadius(initial.near.radius) } : DEFAULT_CAMERA);
 
   return (
     <div className="flex h-dvh flex-col">
@@ -227,6 +282,23 @@ function Explorer({ locale, initial, categories }: { locale: Locale; initial: Se
 
         {/* category chips + filters */}
         <div className="flex items-center gap-2 px-3 py-2 sm:px-5">
+          {state.near ? (
+            <div className="flex h-9 shrink-0 items-center gap-1 rounded-full bg-ink ps-3 pe-1 text-sm font-medium text-white">
+              <Icon name="locate" size={16} />{tn.nearMe}
+              <select value={state.near.radius} onChange={(e) => setRadius(Number(e.target.value))} aria-label={tn.nearMe}
+                className="h-7 cursor-pointer rounded-full bg-white/15 px-1.5 text-[13px] outline-none">
+                {[...NEAR_RADII].sort((a, b) => a - b).map((r) => <option key={r} value={r} className="text-ink">{tn.radius(r)}</option>)}
+              </select>
+              <button type="button" onClick={clearNear} aria-label={tn.clearNear} className="grid h-7 w-7 place-items-center rounded-full hover:bg-white/15">
+                <Icon name="close" size={14} />
+              </button>
+            </div>
+          ) : (
+            <button type="button" onClick={goNear} disabled={locating}
+              className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-white px-3.5 text-sm font-medium disabled:opacity-60">
+              <Icon name="locate" size={17} />{locating ? tn.locating : tn.nearMe}
+            </button>
+          )}
           <button type="button" onClick={() => setFiltersOpen(true)}
             className={`flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium ${filterCount ? 'border-ink bg-ink text-white' : 'border-transparent bg-white'}`}>
             <Icon name="sliders" size={17} />{t.filters}
@@ -251,7 +323,10 @@ function Explorer({ locale, initial, categories }: { locale: Locale; initial: Se
         </div>
       </header>
 
-      {saving && <SaveSearchDialog locale={locale} defaultName={searchName} filters={savedFilters}
+      {nearErr && (
+        <p role="alert" className="fixed inset-x-4 top-4 z-50 mx-auto max-w-md rounded-2xl bg-ink px-4 py-3 text-center text-[14px] text-white shadow-xl">{nearErr}</p>
+      )}
+      {saving && <SaveSearchDialog locale={locale} defaultName={searchName} filters={savedFilters} defaultNotify={state.near ? 'instant' : 'daily'}
         onClose={(ok) => { setSaving(false); if (ok) { setSavedNote(true); setTimeout(() => setSavedNote(false), 4000); } }} />}
       {savedNote && (
         <p role="status" className="fixed inset-x-4 top-4 z-50 mx-auto max-w-md rounded-2xl bg-ink px-4 py-3 text-center text-[14px] text-white shadow-xl">
@@ -268,14 +343,29 @@ function Explorer({ locale, initial, categories }: { locale: Locale; initial: Se
             </button>
             <select value={state.sort} onChange={(e) => update({ sort: e.target.value as SearchState['sort'] })} aria-label={t.sort}
               className="h-9 rounded-full border border-sand-200 bg-white px-3 text-sm outline-none">
-              {LIST_SORTS.map((s) => <option key={s} value={s}>{t.sorts[s]}</option>)}
+              {LIST_SORTS.filter((s) => s !== 'nearest' || state.near).map((s) => <option key={s} value={s}>{t.sorts[s]}</option>)}
             </select>
           </div>
           <div className={`min-h-0 flex-1 overflow-y-auto px-3 pb-24 lg:pb-4 ${loading ? 'opacity-60' : ''}`}>
-            {list?.items.length === 0 && <p className="px-2 py-10 text-center text-muted">{t.noResults}</p>}
+            {list?.items.length === 0 && (state.near ? (
+              <div className="mx-auto max-w-md rounded-3xl bg-white p-5 text-center shadow-[0_6px_20px_rgba(0,0,0,0.05)]">
+                <p className="text-[16px] font-semibold">{tn.emptyTitle}</p>
+                <p className="mt-1 text-[13.5px] text-muted">{tn.emptyBody}</p>
+                <button type="button" onClick={startSave}
+                  className="mt-4 inline-flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[14px] font-semibold text-white">
+                  <Icon name="bell" size={17} />{tn.alertMe}
+                </button>
+                {nextRadius && (
+                  <button type="button" onClick={() => setRadius(nextRadius)} className="mt-2 block w-full text-[13px] text-muted underline-offset-4 hover:text-ink hover:underline">
+                    {tn.widen(nextRadius)}
+                  </button>
+                )}
+              </div>
+            ) : <p className="px-2 py-10 text-center text-muted">{t.noResults}</p>)}
             {isList && <p className="px-2 pb-2 text-[13px]"><Link href={`/${locale}/areas`} className="text-muted underline-offset-4 hover:text-ink hover:underline">{locale === 'ar' ? 'تصفّح حسب المنطقة' : 'Browse by area'}</Link></p>}
             <div className={`grid gap-2.5 ${isList ? 'mx-auto max-w-6xl lg:grid-cols-2 xl:grid-cols-3' : ''}`}>
-              {list?.items.map((c) => <ListingCard key={c.id} card={c} locale={locale} active={c.ref === selectedRef} onHover={setHoverRef} />)}
+              {list?.items.map((c) => <ListingCard key={c.id} card={c} locale={locale} active={c.ref === selectedRef} onHover={setHoverRef}
+                awayLabel={state.near ? tn.away(distanceM(state.near, c)) : undefined} />)}
             </div>
             {list && list.items.length < list.total && (
               <button type="button" onClick={loadMore} className="mx-auto mt-4 block h-10 rounded-full border border-sand-200 bg-white px-6 text-sm font-medium hover:border-brand-500">
@@ -305,6 +395,7 @@ function Explorer({ locale, initial, categories }: { locale: Locale; initial: Se
               <MapBridge onMap={onMap} onIdle={onIdle} onUserGesture={onUserGesture} />
               <MarkerLayer items={mapData?.items ?? []} purpose={state.purpose} locale={locale} selectedRef={selectedRef ?? hoverRef}
                 onSelect={setSelectedRef} onClusterClick={(b) => fitBounds(b, 80)} />
+              <NearLayer near={state.near} />
               <BoundaryLayer data={boundaries} activeId={state.locationId}
                 onPick={(f) => { setLocationName(locale === 'ar' ? f.nameAr : f.nameEn); update({ locationId: f.id }); }} />
             </Map>
@@ -314,6 +405,12 @@ function Explorer({ locale, initial, categories }: { locale: Locale; initial: Se
             <button type="button" onClick={searchThisArea}
               className="absolute start-1/2 top-3 z-10 flex h-10 -translate-x-1/2 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-ink shadow-lg hover:bg-sand-50 rtl:translate-x-1/2">
               <Icon name="search" size={17} />{t.searchThisArea}
+            </button>
+          )}
+          {!mapFailed && (
+            <button type="button" onClick={goNear} disabled={locating} aria-label={tn.nearMe} title={tn.nearMe}
+              className={`absolute end-3 top-3 z-10 grid h-11 w-11 place-items-center rounded-full shadow-lg disabled:opacity-60 ${state.near ? 'bg-ink text-white' : 'bg-white text-ink hover:bg-sand-50'}`}>
+              <Icon name="locate" size={20} />
             </button>
           )}
           {loading && <div className="absolute inset-x-0 top-0 z-10 h-0.5 animate-pulse bg-accent" />}

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import type { ListingStats, Locale } from '@makan/shared';
 import { useAuth } from '@/lib/auth';
+import { getNearDict } from '@/lib/i18n-near';
 import { getEngagementDict } from '@/lib/i18n-engagement';
 import { Spinner } from './ui';
 
@@ -12,6 +13,7 @@ const BAR = '#a8324a';
 /** Owner statistics for one listing: totals, a comparison with similar listings, and daily views. */
 export function ListingStatsPanel({ listingId, locale }: { listingId: string; locale: Locale }) {
   const t = getEngagementDict(locale);
+  const tn = getNearDict(locale);
   const { authFetch } = useAuth();
   const [s, setS] = useState<ListingStats | null>(null);
   const [hover, setHover] = useState<number | null>(null);
@@ -24,7 +26,7 @@ export function ListingStatsPanel({ listingId, locale }: { listingId: string; lo
   const tiles: Array<[string, string, string?]> = [
     [t.views, fmt(s.totals.views), `${s.viewsPerDay} ${t.perDay}`],
     [t.leads, fmt(s.totals.leads), `${t.calls} ${fmt(s.totals.calls)} · ${t.whatsapp} ${fmt(s.totals.whatsapp)}`],
-    [t.saves, fmt(s.totals.favorites)],
+    [t.saves, fmt(s.totals.favorites), s.totals.signScans ? `${tn.signScans} ${fmt(s.totals.signScans)}` : undefined],
   ];
   const H = 120;
   const active = hover != null ? s.days[hover] : null;
@@ -72,7 +74,7 @@ export function ListingStatsPanel({ listingId, locale }: { listingId: string; lo
       </figure>
 
       {s.similarMedianViewsPerDay != null && <p className="rounded-2xl bg-sand-50 px-3 py-2.5 text-[13px] leading-6">{t.compare(s.viewsPerDay, s.similarMedianViewsPerDay)}</p>}
-      <p className="text-[12px] text-muted">{t.allTime(s.allTime.views, s.allTime.leads, s.allTime.favorites)}</p>
+      <p className="text-[12px] text-muted">{t.allTime(s.allTime.views, s.allTime.leads, s.allTime.favorites)}{s.allTime.signScans > 0 && ` · ${tn.signScansNote(s.allTime.signScans)}`}</p>
     </div>
   );
 }

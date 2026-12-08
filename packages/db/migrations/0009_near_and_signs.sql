@@ -1,0 +1,1 @@
+ALTER TABLE "listing_daily_stats" ADD COLUMN "sign_scans" integer DEFAULT 0 NOT NULL;

@@ -31,9 +31,10 @@ export interface FavoritesResponse {
 }
 
 export interface ListingStats {
-  days: Array<{ day: string; views: number; leads: number; favorites: number }>;
-  totals: { views: number; leads: number; favorites: number; calls: number; whatsapp: number };
-  allTime: { views: number; leads: number; favorites: number };
+  days: Array<{ day: string; views: number; leads: number; favorites: number; signScans: number }>;
+  /** signScans: visitors who came from the printed sign (QR). */
+  totals: { views: number; leads: number; favorites: number; calls: number; whatsapp: number; signScans: number };
+  allTime: { views: number; leads: number; favorites: number; signScans: number };
   /**
    * Median views per day of similar live listings (same city, type and purpose) over the same
    * period, so the owner can tell whether the listing is doing well. null when there are too few.

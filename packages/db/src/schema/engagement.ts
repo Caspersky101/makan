@@ -63,6 +63,8 @@ export const listingDailyStats = pgTable('listing_daily_stats', {
   views: integer('views').notNull().default(0),
   leads: integer('leads').notNull().default(0),
   favorites: integer('favorites').notNull().default(0),
+  /** Visitors who opened the listing by scanning its printed sign (once a day per person). */
+  signScans: integer('sign_scans').notNull().default(0),
 }, (t) => [primaryKey({ columns: [t.listingId, t.day] })]);
 
 /** One row per listing, viewer and day: a view is counted once a day per person. Old days are pruned. */

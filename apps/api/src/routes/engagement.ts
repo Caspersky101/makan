@@ -17,7 +17,7 @@ const idParams = z.object({ id: z.string().uuid() });
 const BOT_UA = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|headless/i;
 
 /** Bump today's row of a listing's daily stats. */
-export const bumpDaily = (col: 'views' | 'leads' | 'favorites', listingId: string, by = 1) => sql`
+export const bumpDaily = (col: 'views' | 'leads' | 'favorites' | 'sign_scans', listingId: string, by = 1) => sql`
   INSERT INTO listing_daily_stats (listing_id, day, ${sql.identifier(col)}) VALUES (${listingId}, (now() AT TIME ZONE 'Africa/Cairo')::date, ${Math.max(by, 0)})
   ON CONFLICT (listing_id, day) DO UPDATE SET ${sql.identifier(col)} = greatest(listing_daily_stats.${sql.identifier(col)} + ${by}, 0)`;
 
@@ -28,7 +28,10 @@ export const engagementRoutes: FastifyPluginAsyncZod = async (app) => {
   /* --------------------------------------------------------------- views */
   app.post('/v1/listings/:ref/view', {
     config: { rateLimit: { max: 120, timeWindow: '1 minute' } },
-    schema: { tags: ['engagement'], summary: 'Count a view (once a day per person; owners and bots are not counted)', params: refParams },
+    schema: {
+      tags: ['engagement'], summary: 'Count a view (once a day per person; owners and bots are not counted)', params: refParams,
+      body: z.object({ source: z.enum(['sign']).optional() }).nullish(),
+    },
   }, async (req, reply) => {
     const ua = req.headers['user-agent'] ?? '';
     if (!ua || BOT_UA.test(ua)) return reply.code(202).send({ counted: false });
@@ -38,11 +41,13 @@ export const engagementRoutes: FastifyPluginAsyncZod = async (app) => {
     const user = await readAccessToken(app.auth, req);
     if (user?.id === l.owner_user_id) return reply.code(202).send({ counted: false });
     const viewer = user ? `u:${user.id}` : `a:${createHash('sha256').update(`${req.ip}|${ua}`).digest('base64url').slice(0, 22)}`;
+    const mark = (tx: Pick<typeof app.db, 'execute'>, who: string) => tx.execute(sql`
+      INSERT INTO listing_view_marks (listing_id, viewer, day) VALUES (${l.id}, ${who}, (now() AT TIME ZONE 'Africa/Cairo')::date)
+      ON CONFLICT DO NOTHING RETURNING 1`) as unknown as Promise<Row[]>;
     const counted = await app.db.transaction(async (tx) => {
-      const ins = (await tx.execute(sql`
-        INSERT INTO listing_view_marks (listing_id, viewer, day) VALUES (${l.id}, ${viewer}, (now() AT TIME ZONE 'Africa/Cairo')::date)
-        ON CONFLICT DO NOTHING RETURNING 1`)) as unknown as Row[];
-      if (!ins.length) return false;
+      // A scan of the printed sign is counted on its own (also once a day per person).
+      if (req.body?.source === 'sign' && (await mark(tx, `sign:${viewer}`)).length) await tx.execute(bumpDaily('sign_scans', l.id));
+      if (!(await mark(tx, viewer)).length) return false;
       await tx.execute(sql`UPDATE listings SET views_count = views_count + 1 WHERE id = ${l.id}`);
       await tx.execute(bumpDaily('views', l.id));
       return true;
@@ -186,9 +191,10 @@ export const engagementRoutes: FastifyPluginAsyncZod = async (app) => {
       FROM listings WHERE id = ${req.params.id} AND owner_user_id = ${req.user!.id} AND deleted_at IS NULL`)) as unknown as Row[];
     if (!l) return reply.code(404).send({ error: 'not_found' });
     const since = sql`(now() AT TIME ZONE 'Africa/Cairo')::date - ${days - 1}::int`;
-    const [series, channels, similar] = await Promise.all([
+    const [series, channels, similar, scans] = await Promise.all([
       app.db.execute(sql`
-        SELECT to_char(d, 'YYYY-MM-DD') AS day, coalesce(s.views, 0) AS views, coalesce(s.leads, 0) AS leads, coalesce(s.favorites, 0) AS favorites
+        SELECT to_char(d, 'YYYY-MM-DD') AS day, coalesce(s.views, 0) AS views, coalesce(s.leads, 0) AS leads, coalesce(s.favorites, 0) AS favorites,
+          coalesce(s.sign_scans, 0) AS sign_scans
         FROM generate_series(${since}, (now() AT TIME ZONE 'Africa/Cairo')::date, interval '1 day') d
         LEFT JOIN listing_daily_stats s ON s.listing_id = ${l.id} AND s.day = d::date ORDER BY d`),
       app.db.execute(sql`
@@ -204,16 +210,17 @@ export const engagementRoutes: FastifyPluginAsyncZod = async (app) => {
             AND o.city_id = ${l.city_id} AND o.category_id = ${l.category_id} AND o.purpose = ${l.purpose}
           GROUP BY o.id)
         SELECT count(*)::int AS n, percentile_cont(0.5) WITHIN GROUP (ORDER BY vpd) AS med FROM per`),
+      app.db.execute(sql`SELECT coalesce(sum(sign_scans), 0)::int AS n FROM listing_daily_stats WHERE listing_id = ${l.id}`),
     ]);
-    const d = (series as unknown as Row[]).map((r) => ({ day: r.day, views: r.views, leads: r.leads, favorites: r.favorites }));
-    const sum = (k: 'views' | 'leads' | 'favorites') => d.reduce((s, x) => s + x[k], 0);
+    const d = (series as unknown as Row[]).map((r) => ({ day: r.day, views: r.views, leads: r.leads, favorites: r.favorites, signScans: r.sign_scans }));
+    const sum = (k: 'views' | 'leads' | 'favorites' | 'signScans') => d.reduce((s, x) => s + x[k], 0);
     const ch = Object.fromEntries((channels as unknown as Row[]).map((r) => [r.channel, r.n]));
     const live = l.published_at ? Math.min(days, Math.floor((Date.now() - new Date(l.published_at).getTime()) / 86_400_000) + 1) : days;
     const sim = (similar as unknown as Row[])[0]!;
     return {
       days: d,
-      totals: { views: sum('views'), leads: sum('leads'), favorites: sum('favorites'), calls: ch.call ?? 0, whatsapp: ch.whatsapp ?? 0 },
-      allTime: { views: l.views_count, leads: l.leads_count, favorites: l.favorites_count },
+      totals: { views: sum('views'), leads: sum('leads'), favorites: sum('favorites'), calls: ch.call ?? 0, whatsapp: ch.whatsapp ?? 0, signScans: sum('signScans') },
+      allTime: { views: l.views_count, leads: l.leads_count, favorites: l.favorites_count, signScans: (scans as unknown as Row[])[0]!.n },
       // Hidden until enough similar listings have real history (a median of 0 compares with nothing).
       similarMedianViewsPerDay: sim.n >= 5 && Number(sim.med) > 0 ? Math.round(Number(sim.med) * 10) / 10 : null,
       viewsPerDay: Math.round((sum('views') / Math.max(1, live)) * 10) / 10,

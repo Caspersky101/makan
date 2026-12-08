@@ -169,3 +169,23 @@ export function BoundaryLayer({ data, activeId, onPick }: {
 
   return null;
 }
+
+/** "Near me": the searched circle and a dot where the visitor stands. */
+export function NearLayer({ near }: { near: { lat: number; lng: number; radius: number } | undefined }) {
+  const map = useMap();
+  useEffect(() => {
+    if (!map || !near) return;
+    const center = { lat: near.lat, lng: near.lng };
+    const circle = new google.maps.Circle({
+      map, center, radius: near.radius, clickable: false,
+      strokeColor: '#111111', strokeOpacity: 0.55, strokeWeight: 1.5, fillColor: '#111111', fillOpacity: 0.05,
+    });
+    // A fixed-size dot where the visitor stands.
+    const me = new google.maps.Marker({
+      map, position: center, clickable: false, zIndex: 999,
+      icon: { path: google.maps.SymbolPath.CIRCLE, scale: 7, fillColor: '#a8324a', fillOpacity: 1, strokeColor: '#ffffff', strokeWeight: 3 },
+    });
+    return () => { circle.setMap(null); me.setMap(null); };
+  }, [map, near]);
+  return null;
+}

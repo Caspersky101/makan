@@ -59,11 +59,18 @@ export const listingFiltersSchema = z.object({
   completion: csv(z.enum(COMPLETION_STATUSES)).optional(),
   deliveryByYear: z.coerce.number().int().min(2000).max(2100).optional(),
   saleSource: z.enum(SALE_SOURCES).optional(),
+  /** "Near me": a circle around a point (all three together; radius in metres). */
+  nearLat: z.coerce.number().min(EGYPT_BOUNDS.south).max(EGYPT_BOUNDS.north).optional(),
+  nearLng: z.coerce.number().min(EGYPT_BOUNDS.west).max(EGYPT_BOUNDS.east).optional(),
+  nearRadius: z.coerce.number().int().min(100).max(5000).optional(),
 });
 export type ListingFilters = z.infer<typeof listingFiltersSchema>;
 
-export const LIST_SORTS = ['recommended', 'newest', 'price_asc', 'price_desc', 'price_per_m2_asc', 'area_desc'] as const;
+export const LIST_SORTS = ['recommended', 'nearest', 'newest', 'price_asc', 'price_desc', 'price_per_m2_asc', 'area_desc'] as const;
 export type ListSort = (typeof LIST_SORTS)[number];
+
+/** Radii offered for "near me", in metres; the first is the default. */
+export const NEAR_RADII = [500, 300, 1000, 2000] as const;
 
 export const mapQuerySchema = listingFiltersSchema.extend({
   bbox: bboxSchema,

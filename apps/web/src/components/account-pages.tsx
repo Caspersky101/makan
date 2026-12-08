@@ -154,13 +154,14 @@ export function NotificationsPage({ locale }: { locale: Locale }) {
 }
 
 /** "Save search" from the map: name it, pick alert frequency. */
-export function SaveSearchDialog({ locale, defaultName, filters, onClose }: {
+export function SaveSearchDialog({ locale, defaultName, filters, onClose, defaultNotify = 'daily' }: {
   locale: Locale; defaultName: string; filters: Record<string, unknown>; onClose: (saved: boolean) => void;
+  defaultNotify?: 'instant' | 'daily' | 'off';
 }) {
   const t = getEngagementDict(locale);
   const { authFetch } = useAuth();
   const [name, setName] = useState(defaultName);
-  const [notify, setNotify] = useState<'instant' | 'daily' | 'off'>('daily');
+  const [notify, setNotify] = useState<'instant' | 'daily' | 'off'>(defaultNotify);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const save = async () => {

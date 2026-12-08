@@ -17,6 +17,10 @@ export const inLaunchedArea = sql`EXISTS (
   SELECT 1 FROM locations la WHERE la.launched
     AND la.id IN (l.governorate_id, l.city_id, l.district_id, l.compound_id))`;
 
+/** The "near me" point as geography, when the filters carry one. */
+export const nearPoint = (f: ListingFilters) =>
+  f.nearLat != null && f.nearLng != null ? sql`ST_SetSRID(ST_MakePoint(${f.nearLng}, ${f.nearLat}), 4326)::geography` : null;
+
 export function listingWhere(f: ListingFilters, bbox?: BBox): SQL {
   const c: SQL[] = [sql`l.status = 'active'`, sql`l.deleted_at IS NULL`, sql`l.purpose = ${f.purpose}`, inLaunchedArea];
   if (bbox) c.push(sql`ST_Intersects(l.display_location, ${bboxEnvelope(bbox)})`);
@@ -48,6 +52,8 @@ export function listingWhere(f: ListingFilters, bbox?: BBox): SQL {
   if (f.completion?.length) c.push(sql`l.completion_status::text IN (${sql.join(f.completion.map((v) => sql`${v}`), sql`, `)})`);
   if (f.deliveryByYear != null) c.push(sql`(l.completion_status = 'ready' OR l.delivery_date < make_date(${f.deliveryByYear + 1}, 1, 1))`);
   if (f.saleSource) c.push(sql`l.sale_source = ${f.saleSource}`);
+  const pt = nearPoint(f);
+  if (pt) c.push(sql`ST_DWithin(l.display_location, ${pt}, ${f.nearRadius ?? 500})`);
   return sql.join(c, sql` AND `);
 }
 

@@ -68,8 +68,10 @@ export function Badges({ card, locale }: { card: Card; locale: Locale }) {
   );
 }
 
-export function ListingCard({ card, locale, active, onHover }: {
+export function ListingCard({ card, locale, active, onHover, awayLabel }: {
   card: Card; locale: Locale; active?: boolean; onHover?: (ref: string | null) => void;
+  /** "120 m away", when searching near the visitor. */
+  awayLabel?: string;
 }) {
   const t = getDict(locale);
   return (
@@ -81,6 +83,7 @@ export function ListingCard({ card, locale, active, onHover }: {
       <div className="flex min-w-0 flex-1 flex-col gap-1.5 py-0.5">
         <div className="flex items-baseline justify-between gap-2">
           <p className="text-[17px] font-bold">{formatPriceFull(card.price, locale, card.pricePeriod)}</p>
+          {awayLabel && <span className="shrink-0 rounded-full bg-ink px-2 py-0.5 text-[11.5px] font-medium text-white">{awayLabel}</span>}
         </div>
         <h3 className="line-clamp-1 text-[14px] font-medium group-hover:text-brand-700">{card.title}</h3>
         <p className="flex items-center gap-1 truncate text-[12.5px] text-muted">

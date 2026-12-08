@@ -12,7 +12,7 @@
 | 2. Accounts & publishing | ✅ Phone sign-in, owner accounts, add-listing wizard, photos, my listings |
 | 3. Moderation & admin | ✅ Review queue with fraud signals, reports, users, areas, notifications, expiry |
 | 4. Projects & profiles | ⏳ Area pages and search-engine basics done; developer projects and company profiles next |
-| 6. Engagement | ⏳ Favourites, view counting, owner statistics, saved searches with alerts done; in-app chat and SMS/push next |
+| 6. Engagement | ⏳ Favourites, view counting, owner statistics, saved searches with alerts, near me, building signs done; in-app chat and SMS/push next |
 | 5, 7 | Planned (see architecture doc) |
 
 ## Layout
@@ -71,7 +71,7 @@ No public endpoint selects `location`; `apps/api/test/api.test.ts` checks this.
 ```bash
 pnpm typecheck
 pnpm test        # unit tests + API integration tests (uses TEST_DATABASE_URL, seeded automatically)
-pnpm --filter @makan/web e2e   # browser walk-throughs: moderation, on-site check, area pages, engagement
+pnpm --filter @makan/web e2e   # browser walk-throughs: moderation, on-site check, area pages, engagement, near me
                                # (needs the dev stack running; sign-in allows 10 codes per 10 minutes, so restart
                                # the API between full runs)
 ```
@@ -149,5 +149,14 @@ PostGIS types) and `pnpm db:migrate`.
 - **Alerts:** a job every 15 minutes (in the API; `JOBS=0` turns it off; `pnpm jobs:alerts` runs it once)
   sends an in-app notification for newly published matches. It also clears view marks older than two days.
   `/ar/account/notifications` lists all notifications.
-- API: `POST /v1/listings/:ref/view`, `/v1/me/favorites…`, `/v1/me/saved-searches…`,
-  `GET /v1/me/listings/:id/stats`.
+- **Near me (حواليّا):** standing in a street, one tap uses the phone's location: the list shows what is
+  listed within 500 m (300 m – 2 km), nearest first, with "60 m away" on each card, and the circle on the map.
+  Where nothing is listed yet, "نبّهني أول ما ينزل حاجة هنا" saves that circle as a search with instant alerts.
+  Filters: `nearLat`, `nearLng`, `nearRadius` (metres) and `sort=nearest`; the page URL carries `near=lat,lng,r`.
+  Needs https (or localhost) for the browser to share the location.
+- **Building sign:** "ملصق للعمارة" in My listings (published listings) prints an A4/A5 "للإيجار / للبيع" sign
+  with a QR code to `/s/REF`, in Arabic with an English line, and never the owner's phone number. The short
+  link opens the listing in the phone's language and counts a scan (once a day per person); owners see
+  "من الملصق" in their statistics.
+- API: `POST /v1/listings/:ref/view` (body `{ "source": "sign" }` for a scan), `/v1/me/favorites…`,
+  `/v1/me/saved-searches…`, `GET /v1/me/listings/:id/stats`.

@@ -9,6 +9,7 @@ import { errorText, getPublishDict } from '@/lib/i18n-publish';
 import { describeNotification, useNotifications } from '@/lib/notifications';
 import { Icon } from './icons';
 import { ListingStatsPanel } from './listing-stats';
+import { getNearDict } from '@/lib/i18n-near';
 import { getEngagementDict } from '@/lib/i18n-engagement';
 import { Spinner, TopBar } from './ui';
 import { AddUnitButton, UserMenu } from './user-menu';
@@ -104,6 +105,7 @@ export function MyListings({ locale }: { locale: Locale }) {
 function Row({ l, locale, onAction }: { l: MyListingSummary; locale: Locale; onAction: (a: string) => void }) {
   const t = getPublishDict(locale);
   const te = getEngagementDict(locale);
+  const tn = getNearDict(locale);
   const [stats, setStats] = useState(false);
   const hasStats = ['active', 'paused', 'sold', 'rented', 'expired'].includes(l.status);
   const editable = ['draft', 'changes_requested', 'rejected'].includes(l.status);
@@ -152,6 +154,11 @@ function Row({ l, locale, onAction }: { l: MyListingSummary; locale: Locale; onA
             className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium ${stats ? 'bg-ink text-white' : 'hover:bg-sand-100'}`}>
             <Icon name="chart" size={15} />{stats ? te.hideStats : te.stats}
           </button>
+        )}
+        {l.status === 'active' && (
+          <Link href={`/${locale}/account/listings/${l.id}/sign`} className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium hover:bg-sand-100">
+            <Icon name="qr" size={15} />{tn.sign}
+          </Link>
         )}
         {['active', 'sold', 'rented'].includes(l.status) && (
           <Link href={`/${locale}/listing/${l.ref}`} className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium hover:bg-sand-100">

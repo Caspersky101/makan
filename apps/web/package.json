@@ -8,7 +8,7 @@
     "build": "next build",
     "start": "next start --port 3000",
     "typecheck": "tsc --noEmit",
-    "e2e": "node e2e/moderation.e2e.cjs && node e2e/onsite.e2e.cjs && node e2e/seo.e2e.cjs && node e2e/engagement.e2e.cjs"
+    "e2e": "node e2e/moderation.e2e.cjs && node e2e/onsite.e2e.cjs && node e2e/seo.e2e.cjs && node e2e/engagement.e2e.cjs && node e2e/near.e2e.cjs"
   },
   "dependencies": {
     "@fontsource/alexandria": "^5.3.1",
@@ -17,6 +17,7 @@
     "@vis.gl/react-google-maps": "^1.10.2",
     "dotenv": "^18.0.10",
     "next": "^16.5.0",
+    "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
@@ -24,6 +25,7 @@
     "@tailwindcss/postcss": "^4.3.5",
     "@types/google.maps": "^3.67.1",
     "@types/node": "^26.6.11",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "postcss": "^8.5.34",
