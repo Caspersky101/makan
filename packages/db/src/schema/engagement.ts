@@ -31,6 +31,17 @@ export const leads = pgTable('leads', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index('leads_listing_idx').on(t.listingId, t.createdAt)]);
 
+/**
+ * After contacting an advertiser, a visitor can say whether they reached the owner or a broker.
+ * One answer per person and listing (they can change it).
+ */
+export const contactFeedback = pgTable('contact_feedback', {
+  listingId: uuid('listing_id').notNull().references(() => listings.id, { onDelete: 'cascade' }),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  verdict: e.contactVerdictEnum('verdict').notNull(),
+  ...timestamps,
+}, (t) => [primaryKey({ columns: [t.listingId, t.userId] }), index('contact_feedback_listing_idx').on(t.listingId, t.verdict)]);
+
 export const conversations = pgTable('conversations', {
   id: id(),
   listingId: uuid('listing_id').notNull().references(() => listings.id, { onDelete: 'cascade' }),

@@ -30,11 +30,17 @@ const titles = {
     listing_active: 'إعلانك اتنشر', listing_changes_requested: 'إعلانك محتاج تعديل',
     listing_rejected: 'إعلانك اترفض', listing_expired: 'إعلانك خلصت مدته (90 يوم)',
     saved_search_matches: 'إعلانات جديدة في بحثك',
+    listing_broker_review: 'إعلانك رجع للمراجعة',
+    account_marked_broker: 'حسابك اتسجل كوسيط عقاري',
+    account_broker_cleared: 'حسابك رجع حساب مالك',
   },
   en: {
     listing_active: 'Your listing is live', listing_changes_requested: 'Your listing needs changes',
     listing_rejected: 'Your listing was rejected', listing_expired: 'Your listing expired (90 days)',
     saved_search_matches: 'New listings for your search',
+    listing_broker_review: 'Your listing is back in review',
+    account_marked_broker: 'Your account was registered as a broker',
+    account_broker_cleared: 'Your account is an owner account again',
   },
 } as Record<Locale, Record<string, string>>;
 
@@ -44,6 +50,19 @@ export function describeNotification(n: NotificationItem, locale: Locale) {
   if (n.type === 'saved_search_matches') {
     const c = Number(n.payload.count ?? 0);
     return { title, lines: [locale === 'ar' ? `${c} إعلان جديد في «${n.payload.title}»` : `${c} new in “${n.payload.title}”`] };
+  }
+  if (n.type === 'listing_broker_review') {
+    return { title, lines: [locale === 'ar'
+      ? `أكتر من شخص كلّموا على «${n.payload.title ?? n.payload.ref}» وقالوا إن اللي ردّ سمسار. فريق المراجعة هيبص عليه ويرجعلك.`
+      : `Several people who contacted about “${n.payload.title ?? n.payload.ref}” said a broker answered. Our team will review it and get back to you.`] };
+  }
+  if (n.type === 'account_marked_broker') {
+    return { title, lines: [locale === 'ar'
+      ? 'مكان دلوقتي للملاك بس، فإعلاناتك اتشالت ومش هتقدر تنشر لحد ما باقات الوسطاء تفتح. لو ده غلط وإنت المالك، كلّمنا.'
+      : 'Makan is owners-only for now, so your listings were taken down and you cannot publish until broker packages open. If you are the owner, contact us.'] };
+  }
+  if (n.type === 'account_broker_cleared') {
+    return { title, lines: [locale === 'ar' ? 'تقدر تنشر إعلاناتك تاني.' : 'You can publish your listings again.'] };
   }
   const lines: string[] = (n.payload.reasons ?? []).map((r) => REVIEW_REASONS[r]?.[locale] ?? String(r));
   if (n.payload.note) lines.push(n.payload.note);

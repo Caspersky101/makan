@@ -16,6 +16,7 @@ export const locationPrecisionEnum = pgEnum('location_precision', E.LOCATION_PRE
 export const locationLevelEnum = pgEnum('location_level', E.LOCATION_LEVELS);
 export const boundarySourceEnum = pgEnum('boundary_source', E.BOUNDARY_SOURCES);
 export const accountTypeEnum = pgEnum('account_type', E.ACCOUNT_TYPES);
+export const contactVerdictEnum = pgEnum('contact_verdict', E.CONTACT_VERDICTS);
 export const userRoleEnum = pgEnum('user_role', E.USER_ROLES);
 export const userStatusEnum = pgEnum('user_status', E.USER_STATUSES);
 export const organizationTypeEnum = pgEnum('organization_type', E.ORGANIZATION_TYPES);

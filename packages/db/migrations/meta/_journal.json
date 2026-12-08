@@ -71,6 +71,13 @@
       "when": 1796762932653,
       "tag": "0009_near_and_signs",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796763882769,
+      "tag": "0010_broker_checks",
+      "breakpoints": true
     }
   ]
 }

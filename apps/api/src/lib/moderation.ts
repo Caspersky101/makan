@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { uuidv7 } from 'uuidv7';
 import type { Db } from '@makan/db';
-import { findContactInText, type ModerationSignal } from '@makan/shared';
+import { findBrokerWording, findContactInText, type ModerationSignal } from '@makan/shared';
 import { PHASH_MAX_DISTANCE } from './images';
 
 type Row = Record<string, any>;
@@ -33,7 +33,18 @@ export async function computeSignals(db: Db, ids: string[]): Promise<Map<string,
       (SELECT count(DISTINCT x.uid)::int FROM (
          SELECT o.id AS uid FROM users o WHERE o.phone = l.contact_phone AND o.id <> l.owner_user_id
          UNION SELECT o.owner_user_id FROM listings o WHERE o.contact_phone = l.contact_phone AND o.owner_user_id <> l.owner_user_id AND o.deleted_at IS NULL
-       ) x) AS phone_other_accounts
+       ) x) AS phone_other_accounts,
+      u.account_type = 'broker' AS broker_account,
+      -- Other publishing accounts signed in from the same device (same address and same browser) lately.
+      -- The address alone is not enough: mobile networks share addresses between many people.
+      (SELECT count(DISTINCT o.user_id)::int FROM auth_sessions o
+         JOIN auth_sessions m ON m.ip = o.ip AND m.user_agent = o.user_agent AND m.user_id = l.owner_user_id
+           AND m.created_at > now() - interval '30 days'
+         WHERE o.user_id <> l.owner_user_id AND o.ip IS NOT NULL AND o.user_agent IS NOT NULL AND o.created_at > now() - interval '30 days'
+           AND EXISTS (SELECT 1 FROM listings x WHERE x.owner_user_id = o.user_id AND x.status <> 'draft' AND x.deleted_at IS NULL)
+      ) AS same_device_accounts,
+      (SELECT count(*) FILTER (WHERE f.verdict = 'broker')::int FROM contact_feedback f WHERE f.listing_id = l.id) AS said_broker,
+      (SELECT count(*) FILTER (WHERE f.verdict = 'owner')::int FROM contact_feedback f WHERE f.listing_id = l.id) AS said_owner
     FROM listings l JOIN users u ON u.id = l.owner_user_id
     WHERE l.id IN (${idList})`));
 
@@ -67,6 +78,12 @@ export async function computeSignals(db: Db, ids: string[]): Promise<Map<string,
     const s = out.get(r.id)!;
     const contact = findContactInText(`${r.title_ar ?? ''}\n${r.description ?? ''}`);
     if (contact.length) s.push({ code: 'contact_in_text', level: 'high', detail: { matches: contact.slice(0, 5) } });
+    if (r.broker_account) s.push({ code: 'broker_account', level: 'high' });
+    if (r.said_broker > 0) s.push({ code: 'contacts_say_broker', level: 'high', detail: { count: r.said_broker, confirmedOwner: r.said_owner } });
+    else if (r.said_owner > 0) s.push({ code: 'contacts_confirm_owner', level: 'info', detail: { count: r.said_owner } });
+    const wording = findBrokerWording(`${r.title_ar ?? ''}\n${r.description ?? ''}`);
+    if (wording.length) s.push({ code: 'broker_wording', level: 'warn', detail: { kinds: wording } });
+    if (r.same_device_accounts > 0) s.push({ code: 'shared_network', level: 'warn', detail: { accounts: r.same_device_accounts } });
     if (r.phone_other_accounts > 0) s.push({ code: 'phone_on_other_accounts', level: 'high', detail: { accounts: r.phone_other_accounts } });
     if (r.open_reports > 0) s.push({ code: 'reported', level: r.open_reports >= 3 ? 'high' : 'warn', detail: { count: r.open_reports } });
     if (r.created_30d >= 6) s.push({ code: 'many_listings', level: 'warn', detail: { last30d: r.created_30d } });

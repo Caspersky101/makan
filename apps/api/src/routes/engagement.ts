@@ -3,9 +3,11 @@ import { sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import {
-  listingFiltersSchema, MAX_SAVED_SEARCHES, NOTIFY_MODES, savedSearchSchema,
-  type FavoritesResponse, type ListingStats, type SavedSearch,
+  BROKER_VERDICTS_FOR_REVIEW, CONTACT_VERDICTS, listingFiltersSchema, MAX_SAVED_SEARCHES, NOTIFY_MODES, savedSearchSchema,
+  type ContactFeedbackState, type FavoritesResponse, type ListingStats, type SavedSearch,
 } from '@makan/shared';
+import { refreshLocationCounts } from '@makan/db';
+import { notify } from '../lib/moderation';
 import { readAccessToken } from '../lib/auth';
 import { cardCols, loadLocationRefs, toCard } from '../lib/cards';
 import { inLaunchedArea, listingWhere } from '../lib/filters-sql';
@@ -53,6 +55,66 @@ export const engagementRoutes: FastifyPluginAsyncZod = async (app) => {
       return true;
     });
     return reply.code(202).send({ counted });
+  });
+
+  /* ---------------------------------------------------- contact feedback */
+  // People who contacted an advertiser say whether they reached the owner or a broker. Only their
+  // answers count (a competitor cannot vote without having contacted), one per person and listing.
+  const feedbackState = async (ref: string, userId: string) => {
+    const [r] = (await app.db.execute(sql`
+      SELECT l.id, l.owner_user_id, l.status, l.ref_code, l.title_ar,
+        EXISTS (SELECT 1 FROM leads x WHERE x.listing_id = l.id AND x.user_id = ${userId}) AS contacted,
+        (SELECT f.verdict FROM contact_feedback f WHERE f.listing_id = l.id AND f.user_id = ${userId}) AS verdict
+      FROM listings l WHERE l.ref_code = ${ref} AND l.deleted_at IS NULL`)) as unknown as Row[];
+    return r ? { ...r, eligible: Boolean(r.contacted && r.owner_user_id !== userId) } as Row : null;
+  };
+
+  app.get('/v1/me/contact-feedback/:ref', {
+    preHandler: app.requireUser,
+    schema: { tags: ['engagement'], summary: 'Can I say whether I reached the owner, and what I said', params: refParams },
+  }, async (req, reply): Promise<ContactFeedbackState | undefined> => {
+    const s = await feedbackState(req.params.ref, req.user!.id);
+    if (!s) return reply.code(404).send({ error: 'not_found' });
+    return { eligible: s.eligible, verdict: s.verdict ?? null };
+  });
+
+  app.put('/v1/me/contact-feedback/:ref', {
+    preHandler: app.requireUser,
+    config: { rateLimit: { max: 30, timeWindow: '1 hour' } },
+    schema: {
+      tags: ['engagement'], params: refParams, body: z.object({ verdict: z.enum(CONTACT_VERDICTS) }),
+      summary: `After contacting: owner, broker or no answer. "broker" also files a report; ${BROKER_VERDICTS_FOR_REVIEW} people saying so send a live listing back to review.`,
+    },
+  }, async (req, reply) => {
+    const userId = req.user!.id;
+    const s = await feedbackState(req.params.ref, userId);
+    if (!s) return reply.code(404).send({ error: 'not_found' });
+    if (!s.eligible) return reply.code(403).send({ error: 'not_contacted' });
+    const { verdict } = req.body;
+    const sentToReview = await app.db.transaction(async (tx) => {
+      await tx.execute(sql`
+        INSERT INTO contact_feedback (listing_id, user_id, verdict) VALUES (${s.id}, ${userId}, ${verdict})
+        ON CONFLICT (listing_id, user_id) DO UPDATE SET verdict = EXCLUDED.verdict, updated_at = now()`);
+      if (verdict !== 'broker') return false;
+      await tx.execute(sql`
+        INSERT INTO reports (id, listing_id, reporter_id, reason, details)
+        VALUES (gen_random_uuid(), ${s.id}, ${userId}, 'broker', 'said after contacting the advertiser')
+        ON CONFLICT DO NOTHING`);
+      const [{ n }] = (await tx.execute(sql`
+        SELECT count(*)::int AS n FROM contact_feedback WHERE listing_id = ${s.id} AND verdict = 'broker'`)) as unknown as [{ n: number }];
+      if (n < BROKER_VERDICTS_FOR_REVIEW) return false;
+      const moved = (await tx.execute(sql`
+        UPDATE listings SET status = 'pending_review', submitted_at = now(), updated_at = now()
+        WHERE id = ${s.id} AND status = 'active' RETURNING id`)) as unknown as Row[];
+      if (!moved.length) return false;
+      await tx.execute(sql`
+        INSERT INTO listing_status_history (id, listing_id, from_status, to_status, actor_id, reason)
+        VALUES (${uuidv7()}, ${s.id}, 'active', 'pending_review', NULL, ${`${n} people who contacted said it is a broker`})`);
+      await notify(tx, s.owner_user_id, 'listing_broker_review', { listingId: s.id, ref: s.ref_code, title: s.title_ar });
+      return true;
+    });
+    if (sentToReview) { await refreshLocationCounts(app.db); await app.cache.clear(); }
+    return { eligible: true, verdict, sentToReview };
   });
 
   /* ----------------------------------------------------------- favorites */

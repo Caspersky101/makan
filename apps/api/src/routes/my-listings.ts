@@ -186,6 +186,15 @@ export const myListingRoutes: FastifyPluginAsyncZod = async (app) => {
     const b = req.body;
     const set: SQL[] = [];
 
+    // Contact numbers are the account's own number (verified by SMS), so the person who answers is
+    // the one who signed up as the owner — not an office number added to an owner's listing.
+    if (b.contactPhone != null || b.contactWhatsapp != null) {
+      const me = await one(app.db.execute(sql`SELECT phone FROM users WHERE id = ${userId}`));
+      if ((b.contactPhone != null && b.contactPhone !== me!.phone) || (b.contactWhatsapp != null && b.contactWhatsapp !== me!.phone)) {
+        return reply.code(422).send({ error: 'contact_must_be_account_phone' });
+      }
+    }
+
     const purpose: Purpose = b.purpose ?? l.purpose;
     if (b.purpose || b.categorySlug) {
       const slug = b.categorySlug ?? (await one(app.db.execute(sql`SELECT c.slug FROM listings l JOIN property_categories c ON c.id = l.category_id WHERE l.id = ${l.id}`)))!.slug;
@@ -329,6 +338,8 @@ export const myListingRoutes: FastifyPluginAsyncZod = async (app) => {
     if (!d) return reply.code(404).send({ error: 'not_found' });
     if (!d.editable) return reply.code(409).send({ error: 'not_editable', status: d.status });
     if (d.issues.length) return reply.code(422).send({ error: 'incomplete', issues: d.issues });
+    const me = (await one(app.db.execute(sql`SELECT phone, account_type FROM users WHERE id = ${userId}`)))!;
+    if (me.account_type === 'broker') return reply.code(403).send({ error: 'brokers_not_open_yet' });
     const live = await one(app.db.execute(sql`
       SELECT count(*)::int AS n FROM listings WHERE owner_user_id = ${userId} AND id <> ${d.id} AND deleted_at IS NULL
         AND status::text IN (${sql.join(LIVE_LISTING_STATUSES.map((x) => sql`${x}`), sql`, `)})`));
@@ -347,7 +358,8 @@ export const myListingRoutes: FastifyPluginAsyncZod = async (app) => {
     await app.db.transaction(async (tx) => {
       await tx.execute(sql`
         UPDATE listings SET ${clear.length ? sql`${sql.join(clear, sql`, `)},` : sql``}
-          title_ar = ${title}, down_payment_pct = ${pct}, status = 'pending_review', submitted_at = now(), updated_at = now()
+          title_ar = ${title}, down_payment_pct = ${pct}, status = 'pending_review', submitted_at = now(), updated_at = now(),
+          contact_phone = ${me.phone}, contact_whatsapp = CASE WHEN contact_whatsapp IS NULL THEN NULL ELSE ${me.phone} END
         WHERE id = ${d.id}`);
       await tx.execute(sql`
         INSERT INTO listing_status_history (id, listing_id, from_status, to_status, actor_id, reason)
@@ -381,6 +393,10 @@ export const myListingRoutes: FastifyPluginAsyncZod = async (app) => {
     const t = TRANSITIONS[req.body.action]!;
     if (!t.from.includes(l.status) || (t.purpose && !t.purpose.includes(l.purpose))) {
       return reply.code(409).send({ error: 'invalid_transition', status: l.status });
+    }
+    if (t.to === 'active' || t.to === 'pending_review') {
+      const me = await one(app.db.execute(sql`SELECT account_type FROM users WHERE id = ${userId}`));
+      if (me!.account_type === 'broker') return reply.code(403).send({ error: 'brokers_not_open_yet' });
     }
     if (t.to === 'pending_review') {
       const live = await one(app.db.execute(sql`

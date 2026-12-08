@@ -42,3 +42,14 @@ export interface ListingStats {
   similarMedianViewsPerDay: number | null;
   viewsPerDay: number;
 }
+
+/** Distinct people who contacted and said "a broker" before a live listing goes back to review. */
+export const BROKER_VERDICTS_FOR_REVIEW = 3;
+/** Owner confirmations (with no broker verdicts) needed before the listing shows "confirmed owner". */
+export const OWNER_CONFIRMATIONS_TO_SHOW = 2;
+
+export interface ContactFeedbackState {
+  /** The person contacted this listing's advertiser (so their answer counts). */
+  eligible: boolean;
+  verdict: import('./enums').ContactVerdict | null;
+}

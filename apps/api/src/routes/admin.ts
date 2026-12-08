@@ -319,6 +319,53 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
     return { id: u.id, status, pausedListings: paused };
   });
 
+  /**
+   * Mark an account as a broker (or undo it). At launch only owners publish, so a broker's live and
+   * pending listings are taken down and new ones are refused until broker packages open. The account
+   * itself stays usable for browsing.
+   */
+  app.post('/v1/admin/users/:id/broker', {
+    preHandler: staff,
+    schema: {
+      tags, params: idParams, summary: 'Mark as broker (takes down live and pending listings, blocks publishing) or undo',
+      body: z.object({ broker: z.boolean(), reason: z.string().trim().min(3).max(500) }),
+    },
+  }, async (req, reply) => {
+    const actor = req.user!;
+    const { broker, reason } = req.body;
+    const u = await one(app.db.execute(sql`SELECT id, role, account_type FROM users WHERE id = ${req.params.id} AND deleted_at IS NULL`));
+    if (!u) return reply.code(404).send({ error: 'not_found' });
+    if (u.id === actor.id) return reply.code(403).send({ error: 'cannot_change_self' });
+    if (u.role !== 'user') return reply.code(403).send({ error: 'cannot_change_staff' });
+    if ((u.account_type === 'broker') === broker) return { id: u.id, broker, archivedListings: 0 };
+
+    const taken = await app.db.transaction(async (tx) => {
+      await tx.execute(sql`UPDATE users SET account_type = ${broker ? 'broker' : 'individual'}, updated_at = now() WHERE id = ${u.id}`);
+      let rows: Row[] = [];
+      if (broker) {
+        rows = await rowsOf(tx.execute(sql`
+          WITH old AS (
+            SELECT id, status FROM listings
+            WHERE owner_user_id = ${u.id} AND status IN ('active', 'pending_review', 'paused', 'changes_requested') AND deleted_at IS NULL FOR UPDATE
+          )
+          UPDATE listings l SET status = 'archived', updated_at = now() FROM old WHERE l.id = old.id
+          RETURNING l.id, old.status AS prev`));
+        for (const l of rows) {
+          await tx.execute(sql`
+            INSERT INTO listing_status_history (id, listing_id, from_status, to_status, actor_id, reason)
+            VALUES (${uuidv7()}, ${l.id}, ${l.prev}, 'archived', ${actor.id}, 'account is a broker')`);
+        }
+        await tx.execute(sql`UPDATE reports SET status = 'resolved', handled_at = now(), handled_by = ${actor.id}
+          WHERE status = 'open' AND reason = 'broker' AND listing_id IN (SELECT id FROM listings WHERE owner_user_id = ${u.id})`);
+      }
+      await notify(tx, u.id, broker ? 'account_marked_broker' : 'account_broker_cleared', { listings: rows.length });
+      await audit(tx, { actorId: actor.id, action: broker ? 'user.mark_broker' : 'user.clear_broker', entityType: 'user', entityId: u.id, before: { accountType: u.account_type }, after: { broker, reason, archivedListings: rows.length }, ip: req.ip });
+      return rows.length;
+    });
+    if (taken) { await refreshLocationCounts(app.db); await app.cache.clear(); }
+    return { id: u.id, broker, archivedListings: taken };
+  });
+
   app.post('/v1/admin/users/:id/role', {
     preHandler: admin,
     schema: { tags, params: idParams, summary: 'Grant or remove the moderator role (admins). Only a super admin grants admin.', body: z.object({ role: z.enum(['user', 'moderator', 'admin']) }) },

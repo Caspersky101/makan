@@ -71,7 +71,7 @@ No public endpoint selects `location`; `apps/api/test/api.test.ts` checks this.
 ```bash
 pnpm typecheck
 pnpm test        # unit tests + API integration tests (uses TEST_DATABASE_URL, seeded automatically)
-pnpm --filter @makan/web e2e   # browser walk-throughs: moderation, on-site check, area pages, engagement, near me
+pnpm --filter @makan/web e2e   # browser walk-throughs: moderation, on-site check, area pages, engagement, near me, brokers
                                # (needs the dev stack running; sign-in allows 10 codes per 10 minutes, so restart
                                # the API between full runs)
 ```
@@ -160,3 +160,29 @@ PostGIS types) and `pnpm db:migrate`.
   "من الملصق" in their statistics.
 - API: `POST /v1/listings/:ref/view` (body `{ "source": "sign" }` for a scan), `/v1/me/favorites…`,
   `/v1/me/saved-searches…`, `GET /v1/me/listings/:id/stats`.
+
+## Keeping brokers out (owners-only launch)
+
+Already in place from earlier phases: at most 3 live listings per account, the on-site check, an owner
+declaration on every submission, phone numbers or links in the text flagged, the same photo on another
+account's listing flagged, the same contact number on several accounts flagged, and "broker" as a report reason.
+
+- **Contact number = account number.** Listings show the number the owner signed in with (confirmed by SMS);
+  another number (an office, a broker) is refused (`contact_must_be_account_phone`). WhatsApp is on or off for
+  that same number.
+- **Ask the people who called.** After revealing the number or opening WhatsApp, signed-in visitors are asked
+  who answered: the owner, a broker (or someone asking for commission), or nobody. Only people who really
+  contacted can answer, once per listing (they can change it); the owner is never told who answered.
+  - "Broker" also files a broker report. When **3** different people say "broker", a live listing goes back to
+    review and the owner is told why.
+  - When **2** or more confirm the owner and nobody said "broker", the listing shows "N people who contacted
+    confirmed it is the owner".
+- **New signals in the review queue:** what callers said, broker wording in the text ("لدينا", "عمولة",
+  "مكتب", "وحدات أخرى" — while "بدون عمولة / ممنوع السماسرة" is ignored), other publishing accounts on the
+  same device (same address and same browser; the address alone is not used because mobile networks share
+  addresses), and accounts marked as brokers.
+- **Mark as broker** (moderators and admins, in Admin → Users): the account's live and pending listings are
+  archived, its broker reports are closed, and it cannot publish (`brokers_not_open_yet`) or switch itself
+  back to owner until broker packages open. It can still browse. Can be undone.
+- API: `GET`/`PUT /v1/me/contact-feedback/:ref`, `POST /v1/admin/users/:id/broker`; listing details carry
+  `confirmedOwnerBy`.

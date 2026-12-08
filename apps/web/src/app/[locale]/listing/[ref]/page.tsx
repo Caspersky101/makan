@@ -8,6 +8,7 @@ import { api, ApiError } from '@/lib/api';
 import { getDict } from '@/lib/i18n';
 import { CardImage, locationLine } from '@/components/listing-card';
 import { ContactButtons } from '@/components/contact-buttons';
+import { getTrustDict } from '@/lib/i18n-trust';
 import { ReportButton } from '@/components/report-button';
 import { FavoriteButton } from '@/components/favorite-button';
 import { ViewBeacon } from '@/components/view-beacon';
@@ -246,6 +247,11 @@ export default async function ListingPage({ params }: { params: Params }) {
               {l.advertiser.verified && <span className="inline-flex items-center gap-0.5 rounded-full bg-ink px-2 py-0.5 text-[11px] font-medium text-white"><Icon name="check" size={12} />{t.verified}</span>}
             </p>
             <p className="text-sm text-muted">{t.advertiserKinds[l.advertiser.kind]}</p>
+            {l.confirmedOwnerBy > 0 && (
+              <p className="mt-2 flex items-start gap-1.5 text-[13px] font-medium text-verified">
+                <Icon name="verified" size={15} className="mt-0.5 shrink-0" />{getTrustDict(locale).confirmedOwner(l.confirmedOwnerBy)}
+              </p>
+            )}
             <div className="mt-4"><ContactButtons refCode={l.ref} locale={locale} phone={l.contact.phone} whatsapp={l.contact.whatsapp} title={l.title} /></div>
             <p className="mt-4 flex items-center gap-1 text-xs text-muted"><Icon name="eye" size={14} />{t.views(l.viewsCount)}</p>
           </div>

@@ -33,7 +33,7 @@ const dict = {
     orgName: 'اسم الشركة',
     ownersOnlyTitle: 'مكان للملاك بس',
     ownersOnlyDesc: 'هنا كل وحدة معروضة من صاحبها على طول، من غير سماسرة ولا عمولة. لو إنت مالك، أهلًا بيك.',
-    ownerDeclaration: 'أقر إني مالك الوحدة دي (أو مفوّض من المالك كتابيًا)، وإن البيانات صحيحة.',
+    ownerDeclaration: 'أقر إني مالك الوحدة دي (أو مفوّض من المالك كتابيًا) ومش سمسار، وإن البيانات صحيحة. لو اتضح إن الإعلان من سمسار، الإعلان هيتشال والحساب هيتمنع من النشر.',
     continue: 'متابعة',
     terms: 'بالمتابعة إنت موافق على شروط الاستخدام وسياسة الخصوصية.',
     errors: {
@@ -56,6 +56,8 @@ const dict = {
       too_many_photos: 'وصلت للحد الأقصى من الصور',
       listing_limit_reached: 'عندك 3 إعلانات شغالة. مكان للملاك، فالحد 3 وحدات للحساب. أرشف إعلان قديم الأول.',
       account_type_not_available: 'مكان دلوقتي للملاك بس',
+      brokers_not_open_yet: 'الحساب ده متسجل عندنا كوسيط عقاري. النشر دلوقتي للملاك بس، وباقات الوسطاء هتفتح قريب. لو ده غلط كلّمنا.',
+      contact_must_be_account_phone: 'رقم التواصل لازم يكون رقم حسابك.',
       generic: 'حصلت مشكلة. جرّب تاني',
     } as Record<string, string>,
 
@@ -136,6 +138,8 @@ const dict = {
     titlePlaceholder: 'هنكتب عنوان تلقائي لو سبته فاضي',
     contactPhone: 'رقم التواصل',
     contactWhatsapp: 'رقم الواتساب',
+    contactPhoneLocked: 'ده رقم حسابك اللي اتأكدنا منه برسالة. علشان اللي يرد يبقى المالك نفسه، مينفعش تحط رقم تاني (زي رقم مكتب أو سمسار).',
+    whatsappSameNumber: 'الرقم ده عليه واتساب',
     verifyTitle: 'توثيق من المكان (مطلوب)',
     verifyDesc: 'علشان نتأكد إن صاحب الوحدة هو اللي بيعلن، لازم تبعت الإعلان وإنت عند العقار نفسه. افتح الموقع (اللوكيشن) في موبايلك واضغط الزرار.',
     verifyFromPhone: 'بتكمّل من الكمبيوتر؟ ادخل على مكان من موبايلك وإنت عند العقار، وافتح الإعلان من "إعلاناتي" ووثّقه من هناك. كل اللي كتبته متسجل.',
@@ -218,7 +222,7 @@ const dict = {
     orgName: 'Company name',
     ownersOnlyTitle: 'Makan is for owners',
     ownersOnlyDesc: 'Every unit here is listed by its owner directly: no brokers, no commission. If you own one, welcome.',
-    ownerDeclaration: 'I confirm I own this unit (or hold the owner\'s written authorisation) and the details are correct.',
+    ownerDeclaration: 'I confirm I own this unit (or hold the owner\'s written authorisation), I am not a broker, and the details are correct. If the listing turns out to be from a broker, it is taken down and the account is blocked from publishing.',
     continue: 'Continue',
     terms: 'By continuing you accept the Terms of Use and Privacy Policy.',
     errors: {
@@ -241,6 +245,8 @@ const dict = {
       too_many_photos: 'Photo limit reached',
       listing_limit_reached: 'You already have 3 live listings. Makan is for owners, so the limit is 3 per account. Archive one first.',
       account_type_not_available: 'Makan is for owners only right now',
+      brokers_not_open_yet: 'This account is registered with us as a broker. Only owners can publish for now; broker packages open soon. If this is a mistake, contact us.',
+      contact_must_be_account_phone: 'The contact number has to be your account number.',
       generic: 'Something went wrong. Try again',
     } as Record<string, string>,
 
@@ -316,6 +322,8 @@ const dict = {
     titlePlaceholder: "We'll write one for you if you leave it empty",
     contactPhone: 'Contact number',
     contactWhatsapp: 'WhatsApp number',
+    contactPhoneLocked: 'This is your account number, confirmed by SMS. So that the owner is the one who answers, another number (an office or a broker) cannot be used.',
+    whatsappSameNumber: 'This number is on WhatsApp',
     verifyTitle: 'On-site check (required)',
     verifyDesc: 'To make sure the owner is the one listing, you send the listing from the property itself. Turn on location on your phone and press the button.',
     verifyFromPhone: 'On a computer? Open Makan on your phone at the property, open the listing from "My listings" and verify it there. Everything you entered is saved.',

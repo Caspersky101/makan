@@ -98,6 +98,8 @@ export interface ListingDetails extends ListingCard {
   streetName: string | null;
   advertiser: { kind: 'individual' | 'broker' | 'agency' | 'developer'; name: string; verified: boolean };
   contact: { whatsapp: boolean; phone: boolean; chat: boolean };
+  /** How many people who contacted confirmed they reached the owner (0 until enough, or once anyone says "broker"). */
+  confirmedOwnerBy: number;
   viewsCount: number;
 }
 

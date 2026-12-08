@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { listQuerySchema, reportSchema, type ListResponse, type ListingDetails } from '@makan/shared';
+import { listQuerySchema, OWNER_CONFIRMATIONS_TO_SHOW, reportSchema, type ListResponse, type ListingDetails } from '@makan/shared';
 import { inLaunchedArea, listingWhere, nearPoint } from '../lib/filters-sql';
 import { readAccessToken } from '../lib/auth';
 import { bumpDaily } from './engagement';
@@ -37,6 +37,8 @@ export const listingRoutes: FastifyPluginAsyncZod = async (app) => {
         l.monthly_installment_egp::float8 AS monthly_installment, l.down_payment_pct::float8 AS down_payment_pct,
         l.utilities, l.attributes, l.street_name, l.views_count, l.allow_chat,
         l.contact_phone IS NOT NULL AS has_phone, l.contact_whatsapp IS NOT NULL AS has_whatsapp,
+        (SELECT count(*) FILTER (WHERE f.verdict = 'owner')::int FROM contact_feedback f WHERE f.listing_id = l.id) AS owner_votes,
+        (SELECT count(*) FILTER (WHERE f.verdict = 'broker')::int FROM contact_feedback f WHERE f.listing_id = l.id) AS broker_votes,
         u.name AS user_name, u.account_type, o.name_ar AS org_name_ar, o.name_en AS org_name_en, o.type AS org_type,
         coalesce(o.verification_status = 'verified', bp.verification_status = 'verified', false) AS verified
       FROM listings l JOIN property_categories c ON c.id = l.category_id
@@ -67,6 +69,8 @@ export const listingRoutes: FastifyPluginAsyncZod = async (app) => {
         name: orgName ?? r.user_name, verified: r.verified,
       },
       contact: { phone: r.has_phone, whatsapp: r.has_whatsapp, chat: r.allow_chat },
+      // Shown only while nobody who contacted has said "broker".
+      confirmedOwnerBy: r.broker_votes === 0 && r.owner_votes >= OWNER_CONFIRMATIONS_TO_SHOW ? r.owner_votes : 0,
     };
   });
 

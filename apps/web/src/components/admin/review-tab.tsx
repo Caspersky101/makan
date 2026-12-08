@@ -401,6 +401,10 @@ function SignalDetail({ s, t }: { s: ModerationSignal; t: AdminDict }) {
   if (s.code === 'photo_used_elsewhere') return <span className="text-[12px]"><span dir="ltr">{(d.refs as string[]).join(', ')}</span>{d.sameOwner ? ` (${t.sameOwner})` : ''}</span>;
   if (s.code === 'price_outlier') return <span className="text-[12px]">{t.priceRatio(d.ratio)}</span>;
   if (s.code === 'phone_on_other_accounts') return <span className="text-[12px]">×{d.accounts}</span>;
+  if (s.code === 'broker_wording') return <span className="text-[12px]">{(d.kinds as string[]).map((k) => t.brokerWording[k] ?? k).join('، ')}</span>;
+  if (s.code === 'contacts_say_broker') return <span className="text-[12px]">{t.sayBroker(d.count, d.confirmedOwner ?? 0)}</span>;
+  if (s.code === 'shared_network') return <span className="text-[12px]">×{d.accounts}</span>;
+  if (s.code === 'contacts_confirm_owner') return <span className="text-[12px]">×{d.count}</span>;
   if (s.code === 'reported' || s.code === 'many_listings') return <span className="text-[12px]">×{d.count ?? d.last30d}</span>;
   return null;
 }

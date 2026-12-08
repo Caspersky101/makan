@@ -67,7 +67,7 @@ export function ReportsTab({ locale, openListing }: { locale: Locale; openListin
 }
 
 interface UserRow {
-  id: string; name: string; phone: string; role: string; status: string; isDemo: boolean; createdAt: string;
+  id: string; name: string; phone: string; role: string; status: string; isDemo: boolean; createdAt: string; accountType: string;
   listings: number; activeListings: number; reportsAgainst: number;
 }
 
@@ -90,6 +90,11 @@ export function UsersTab({ locale, isAdmin, myRole }: { locale: Locale; isAdmin:
     if (!reason || reason.trim().length < 3) return;
     void run(() => authFetch(`/v1/admin/users/${u.id}/status`, { method: 'POST', body: JSON.stringify({ status, reason: reason.trim() }) }));
   };
+  const setBroker = (u: UserRow, broker: boolean) => {
+    const reason = window.prompt(broker ? t.brokerConfirm : t.reasonPrompt);
+    if (!reason || reason.trim().length < 3) return;
+    void run(() => authFetch(`/v1/admin/users/${u.id}/broker`, { method: 'POST', body: JSON.stringify({ broker, reason: reason.trim() }) }));
+  };
   const setRole = (u: UserRow, role: string) => void run(() => authFetch(`/v1/admin/users/${u.id}/role`, { method: 'POST', body: JSON.stringify({ role }) }));
   const tone: Record<string, string> = { active: 'bg-verified/10 text-verified', suspended: 'bg-promo/20 text-ink', banned: 'bg-red-50 text-red-700' };
 
@@ -111,10 +116,18 @@ export function UsersTab({ locale, isAdmin, myRole }: { locale: Locale; isAdmin:
                     <span className="font-semibold">{u.name || '—'}</span>
                     <span className={`rounded-full px-2 py-0.5 text-[11px] ${tone[u.status]}`}>{t.userStatus[u.status]}</span>
                     {u.role !== 'user' && <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[11px] text-brand-800">{t.role[u.role]}</span>}
+                    {u.accountType === 'broker' && <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-medium text-red-700">{t.brokerBadge}</span>}
                     {u.isDemo && <span className="rounded-full bg-sand-100 px-2 py-0.5 text-[11px]">demo</span>}
                   </p>
                   <p className="text-[12.5px] text-muted"><span dir="ltr">{formatEgPhone(u.phone)}</span> · {t.listingsCount(u.listings, u.activeListings)}{u.reportsAgainst ? ` · ${t.reportsAgainst(u.reportsAgainst)}` : ''}</p>
                 </div>
+                {!self && u.role === 'user' && (
+                  // Moderators can do this too: it is the everyday call on a broker posing as an owner.
+                  <button type="button" onClick={() => setBroker(u, u.accountType !== 'broker')}
+                    className={`h-8 rounded-full border px-3 text-[12.5px] ${u.accountType === 'broker' ? 'border-sand-300' : 'border-red-200 text-red-700'}`}>
+                    {u.accountType === 'broker' ? t.clearBroker : t.markBroker}
+                  </button>
+                )}
                 {canAct && (
                   <div className="flex flex-wrap gap-1.5">
                     {u.status === 'active' ? <>

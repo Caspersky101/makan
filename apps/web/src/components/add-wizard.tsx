@@ -580,8 +580,6 @@ function ReviewStep({ t, locale, v, set, draft, onDraft, authFetch, goStep }: {
   t: PublishDict; locale: Locale; v: Val; set: (p: DraftPatch) => void; draft: MyListingDraft; onDraft: (d: MyListingDraft) => void;
   authFetch: ReturnType<typeof useAuth>['authFetch']; goStep: (s: PublishStep) => void;
 }) {
-  const [phone, setPhone] = useState(v.contactPhone ? formatEgPhone(v.contactPhone) : '');
-  const [wa, setWa] = useState(v.contactWhatsapp ? formatEgPhone(v.contactWhatsapp) : '');
   const [verifying, setVerifying] = useState(false);
   const [verifyMsg, setVerifyMsg] = useState<string | null>(null);
   const area = [draft.location.compound, draft.location.district, draft.location.city].filter(Boolean)
@@ -601,8 +599,6 @@ function ReviewStep({ t, locale, v, set, draft, onDraft, authFetch, goStep }: {
     }, () => { setVerifying(false); setVerifyMsg(t.geoDenied); }, { enableHighAccuracy: true, timeout: 20_000, maximumAge: 0 });
   };
 
-  const phoneErr = phone && !normalizeEgPhone(phone) ? t.errors.invalid_phone : null;
-  const waErr = wa && !normalizeEgPhone(wa) ? t.errors.invalid_phone : null;
 
   return (
     <div className="space-y-5">
@@ -643,16 +639,15 @@ function ReviewStep({ t, locale, v, set, draft, onDraft, authFetch, goStep }: {
         <Field label={t.titleLabel} optional={t.optional}>
           <input value={v.titleAr} onChange={(e) => set({ titleAr: e.target.value })} maxLength={120} placeholder={t.titlePlaceholder} className={inputCls} />
         </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={t.contactPhone} error={phoneErr}>
-            <input value={phone} dir="ltr" inputMode="tel" className={`${inputCls} text-start`}
-              onChange={(e) => { setPhone(e.target.value); const p = normalizeEgPhone(e.target.value); if (p) set({ contactPhone: p }); }} />
-          </Field>
-          <Field label={t.contactWhatsapp} optional={t.optional} error={waErr}>
-            <input value={wa} dir="ltr" inputMode="tel" className={`${inputCls} text-start`}
-              onChange={(e) => { setWa(e.target.value); const p = normalizeEgPhone(e.target.value); if (p || !e.target.value) set({ contactWhatsapp: p }); }} />
-          </Field>
-        </div>
+        {/* The number is the account's own (verified by SMS): whoever answers is the owner who signed up. */}
+        <Field label={t.contactPhone} hint={t.contactPhoneLocked}>
+          <p dir="ltr" className={`${inputCls} flex items-center justify-end bg-sand-50 font-medium`}>{v.contactPhone ? formatEgPhone(v.contactPhone) : ''}</p>
+        </Field>
+        <label className="flex cursor-pointer items-center gap-3 text-[14px]">
+          <input type="checkbox" checked={!!v.contactWhatsapp} className="h-5 w-5 accent-ink"
+            onChange={(e) => set({ contactWhatsapp: e.target.checked ? v.contactPhone : null })} />
+          {t.whatsappSameNumber}
+        </label>
       </Section>
 
       {draft.issues.length > 0 && (

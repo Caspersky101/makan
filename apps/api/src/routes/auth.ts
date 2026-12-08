@@ -162,6 +162,10 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
     if (b.accountType && !OPEN_ACCOUNT_TYPES.includes(b.accountType)) {
       return reply.code(403).send({ error: 'account_type_not_available' }); // owners only at launch
     }
+    // An account a moderator marked as a broker cannot switch itself back to owner.
+    if (b.accountType && me.accountType === 'broker' && b.accountType !== 'broker') {
+      return reply.code(403).send({ error: 'account_type_locked' });
+    }
     // Owners-only launch: completing the profile makes you an owner.
     const nextType = b.accountType ?? me.accountType ?? (b.name ? 'owner' : null);
     const name = b.name ?? me.name;

@@ -8,7 +8,7 @@
     "build": "next build",
     "start": "next start --port 3000",
     "typecheck": "tsc --noEmit",
-    "e2e": "node e2e/moderation.e2e.cjs && node e2e/onsite.e2e.cjs && node e2e/seo.e2e.cjs && node e2e/engagement.e2e.cjs && node e2e/near.e2e.cjs"
+    "e2e": "node e2e/moderation.e2e.cjs && node e2e/onsite.e2e.cjs && node e2e/seo.e2e.cjs && node e2e/engagement.e2e.cjs && node e2e/near.e2e.cjs && node e2e/broker.e2e.cjs"
   },
   "dependencies": {
     "@fontsource/alexandria": "^5.3.1",

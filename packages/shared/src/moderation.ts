@@ -52,9 +52,34 @@ export function findContactInText(text: string): string[] {
   return hits;
 }
 
+/** Arabic letter forms folded together (أ/إ/آ→ا, ة→ه, ى→ي), lower case. */
+const foldAr = (s: string) => s.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[ًٌٍَُِّْـ]/g, '');
+
+/** Owners write these to keep brokers away; they must not count as broker wording. */
+const OWNER_WORD = String.raw`(?:و)?(?:لل|ال)?(?:تعامل مع\s+(?:ال)?)?(?:عموله|عمولات|سمسره|سماسره|سمسار|وسطاء|وسيط|مكاتب)`;
+const OWNER_PHRASES = new RegExp(
+  String.raw`(?:بدون|بلا|من غير|مفيش|لا|ممنوع|غير مسموح|نعتذر عن|يرجي عدم|مش عايز|مش عاوز|ماعدا)\s+${OWNER_WORD}(?:\s+${OWNER_WORD}){0,3}`, 'g');
+const BROKER_PATTERNS: Array<[string, RegExp]> = [
+  ['commission', /عموله|عمولات|commission/],
+  ['broker', /سمسار|سماسره|سمسره|بروكر|broker|realtor/],
+  ['we_have', /(^|\s)(و)?لدينا|متوفر لدينا|يوجد لدينا|عندنا (وحدات|شقق|اختيارات)/],
+  ['office', /(ال)?مكتب(نا)?\s+(ال)?(عقار|للتسويق|تسويق)|للتسويق العقاري|تسويق عقاري|شركه\s+\S*\s*(عقار|للتسويق)|agency/],
+  ['more_units', /(وحدات|عروض|اختيارات|مساحات|شقق)\s+(اخري|تانيه|كتير)/],
+];
+
+/**
+ * Wording brokers use and owners rarely do ("we have", "commission", "our office", "other units").
+ * A hint for moderators, never a block: "no brokers / no commission" (an owner's phrase) is ignored.
+ */
+export function findBrokerWording(text: string): string[] {
+  const t = foldAr(text).replace(OWNER_PHRASES, ' ');
+  return BROKER_PATTERNS.filter(([, re]) => re.test(t)).map(([code]) => code);
+}
+
 export type ModerationSignalCode =
   | 'contact_in_text' | 'phone_on_other_accounts' | 'photo_used_elsewhere' | 'many_listings'
-  | 'new_account' | 'not_verified_on_site' | 'price_outlier' | 'reported';
+  | 'new_account' | 'not_verified_on_site' | 'price_outlier' | 'reported'
+  | 'broker_wording' | 'shared_network' | 'contacts_say_broker' | 'contacts_confirm_owner' | 'broker_account';
 
 export interface ModerationSignal {
   code: ModerationSignalCode;
