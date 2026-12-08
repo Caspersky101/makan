@@ -119,6 +119,8 @@ export const listingMedia = pgTable('listing_media', {
   width: integer('width'),
   height: integer('height'),
   blurhash: text('blurhash'),
+  /** 64-bit difference hash (16 hex chars), to spot the same photo reused on other listings. */
+  phash: text('phash'),
   sort: smallint('sort').notNull().default(0),
   status: e.mediaStatusEnum('status').notNull().default('processing'),
   ...timestamps,

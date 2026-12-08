@@ -8,7 +8,9 @@
     "start": "tsx src/server.ts",
     "typecheck": "tsc",
     "test": "vitest run",
-    "approve": "tsx src/scripts/dev-approve.ts"
+    "approve": "tsx src/scripts/dev-approve.ts",
+    "grant": "tsx src/scripts/grant-role.ts",
+    "expire": "tsx src/scripts/expire.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",

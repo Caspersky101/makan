@@ -88,10 +88,21 @@ export function makeRequireUser(app: FastifyInstance) {
     if (!u) return reply.code(401).send({ error: 'unauthorized' });
     // Checked on every request so that a ban or a logout takes effect at once.
     const rows = (await app.db.execute(sql`
-      SELECT 1 FROM users us JOIN auth_sessions s ON s.user_id = us.id
+      SELECT us.role FROM users us JOIN auth_sessions s ON s.user_id = us.id
       WHERE us.id = ${u.id} AND us.status = 'active' AND us.deleted_at IS NULL
-        AND s.id = ${u.sessionId} AND s.revoked_at IS NULL AND s.expires_at > now()`)) as unknown as unknown[];
+        AND s.id = ${u.sessionId} AND s.revoked_at IS NULL AND s.expires_at > now()`)) as unknown as Array<{ role: string }>;
     if (!rows.length) return reply.code(401).send({ error: 'unauthorized' });
-    req.user = u;
+    // The role is read from the database, not the token, so a revoked role stops working at once.
+    req.user = { ...u, role: rows[0]!.role };
   };
 }
+
+export const STAFF_ROLES = ['moderator', 'admin', 'super_admin'] as const;
+export const ADMIN_ROLES = ['admin', 'super_admin'] as const;
+export const isStaff = (role?: string) => (STAFF_ROLES as readonly string[]).includes(role ?? '');
+export const isAdmin = (role?: string) => (ADMIN_ROLES as readonly string[]).includes(role ?? '');
+
+/** preHandler (after requireUser): 403 unless the user holds one of the roles. */
+export const requireRole = (roles: readonly string[]) => async (req: FastifyRequest, reply: FastifyReply) => {
+  if (!req.user || !roles.includes(req.user.role)) return reply.code(403).send({ error: 'forbidden' });
+};

@@ -63,7 +63,8 @@ export const PROJECT_STATUSES = ['upcoming', 'launching', 'under_construction', 
 export const INSTALLMENT_FREQUENCIES = ['monthly', 'quarterly', 'semi_annual', 'annual'] as const;
 
 export const REVIEW_ACTIONS = ['approve', 'reject', 'request_changes'] as const;
-export const REPORT_REASONS = ['fake', 'wrong_price', 'sold', 'duplicate', 'scam', 'other'] as const;
+export const REPORT_REASONS = ['fake', 'wrong_price', 'sold', 'duplicate', 'scam', 'other', 'broker', 'wrong_location'] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number];
 export const REPORT_STATUSES = ['open', 'resolved', 'dismissed'] as const;
 
 export const PRODUCT_KINDS = ['featured', 'promoted_marker', 'top_of_list', 'bump', 'subscription'] as const;

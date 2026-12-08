@@ -285,8 +285,8 @@ export const myListingRoutes: FastifyPluginAsyncZod = async (app) => {
     await storage.put(key, img.full, 'image/webp');
     await storage.put(thumbKey(key), img.thumb, 'image/webp');
     await app.db.execute(sql`
-      INSERT INTO listing_media (id, listing_id, kind, storage_key, width, height, sort, status)
-      VALUES (${mediaId}, ${l.id}, 'photo', ${key}, ${img.width}, ${img.height}, ${count!.last + 1}, 'ready')`);
+      INSERT INTO listing_media (id, listing_id, kind, storage_key, width, height, phash, sort, status)
+      VALUES (${mediaId}, ${l.id}, 'photo', ${key}, ${img.width}, ${img.height}, ${img.phash}, ${count!.last + 1}, 'ready')`);
     await app.db.execute(sql`UPDATE listings SET updated_at = now() WHERE id = ${l.id}`);
     return reply.code(201).send({ id: mediaId, url: mediaUrl(key), thumbUrl: mediaUrl(thumbKey(key)), width: img.width, height: img.height });
   });
@@ -363,14 +363,16 @@ export const myListingRoutes: FastifyPluginAsyncZod = async (app) => {
     mark_sold: { from: ['active', 'paused'], to: 'sold', purpose: ['sale'] },
     mark_rented: { from: ['active', 'paused'], to: 'rented', purpose: ['rent', 'daily'] },
     withdraw: { from: ['pending_review'], to: 'draft' },
-    edit: { from: ['paused'], to: 'draft' },
+    edit: { from: ['paused', 'expired'], to: 'draft' },
+    /** Expired listings go back through review (prices and availability change). */
+    renew: { from: ['expired'], to: 'pending_review' },
     archive: { from: ['draft', 'pending_review', 'changes_requested', 'active', 'rejected', 'paused', 'expired', 'sold', 'rented'], to: 'archived' },
   };
 
   app.post('/v1/me/listings/:id/status', {
     schema: {
       tags: ['my listings'], params: idParams, body: z.object({ action: z.enum(Object.keys(TRANSITIONS) as [string, ...string[]]) }),
-      summary: 'pause · resume · mark_sold · mark_rented · withdraw (back to draft) · edit (paused → draft) · archive',
+      summary: 'pause · resume · mark_sold · mark_rented · withdraw (back to draft) · edit (paused/expired → draft) · renew (expired → review) · archive',
     },
   }, async (req, reply) => {
     const userId = req.user!.id;
@@ -380,8 +382,15 @@ export const myListingRoutes: FastifyPluginAsyncZod = async (app) => {
     if (!t.from.includes(l.status) || (t.purpose && !t.purpose.includes(l.purpose))) {
       return reply.code(409).send({ error: 'invalid_transition', status: l.status });
     }
+    if (t.to === 'pending_review') {
+      const live = await one(app.db.execute(sql`
+        SELECT count(*)::int AS n FROM listings WHERE owner_user_id = ${userId} AND id <> ${l.id} AND deleted_at IS NULL
+          AND status::text IN (${sql.join(LIVE_LISTING_STATUSES.map((x) => sql`${x}`), sql`, `)})`));
+      if (live!.n >= MAX_LIVE_LISTINGS_PER_OWNER) return reply.code(409).send({ error: 'listing_limit_reached', max: MAX_LIVE_LISTINGS_PER_OWNER });
+    }
     const ok = await one(app.db.execute(sql`
-      UPDATE listings SET status = ${t.to}, updated_at = now() WHERE id = ${l.id} AND status = ${l.status} RETURNING id`));
+      UPDATE listings SET status = ${t.to}, updated_at = now() ${t.to === 'pending_review' ? sql`, submitted_at = now()` : sql``}
+      WHERE id = ${l.id} AND status = ${l.status} RETURNING id`));
     if (!ok) return reply.code(409).send({ error: 'invalid_transition' });
     await history(l.id, l.status, t.to, userId);
     return { id: l.id, status: t.to };

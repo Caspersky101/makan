@@ -18,7 +18,9 @@
     "db:seed:demo": "pnpm --filter @makan/demo-data seed",
     "db:purge:demo": "pnpm --filter @makan/demo-data purge",
     "db:setup:dev": "pnpm db:migrate && pnpm db:set-env development && pnpm db:seed:reference && pnpm db:seed:demo",
-    "dev:approve": "pnpm --filter @makan/api approve"
+    "dev:approve": "pnpm --filter @makan/api approve",
+    "admin:grant": "pnpm --filter @makan/api grant",
+    "jobs:expire": "pnpm --filter @makan/api expire"
   },
   "devDependencies": {
     "turbo": "^2.11.14",

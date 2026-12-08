@@ -19,6 +19,8 @@ import { locationRoutes } from './routes/locations';
 import { catalogRoutes } from './routes/catalog';
 import { authRoutes } from './routes/auth';
 import { myListingRoutes } from './routes/my-listings';
+import { adminRoutes } from './routes/admin';
+import { notificationRoutes } from './routes/notifications';
 
 declare module 'fastify' {
   interface FastifyInstance { db: Db; cache: Cache; mapPointsThreshold: number; storage: Storage }
@@ -84,5 +86,7 @@ export async function buildApp(opts: AppOptions) {
   await app.register(locationRoutes);
   await app.register(authRoutes);
   await app.register(myListingRoutes);
+  await app.register(notificationRoutes);
+  await app.register(adminRoutes);
   return app;
 }

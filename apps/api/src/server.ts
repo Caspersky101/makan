@@ -2,6 +2,7 @@ import { createDb, getDbEnvironment } from '@makan/db';
 import { buildApp } from './app';
 import { consoleSms, devAuthConfig, type AuthConfig } from './lib/auth';
 import { localDiskStorage } from './lib/storage';
+import { expireListings } from './lib/moderation';
 
 const { db } = createDb();
 const environment = await getDbEnvironment(db);
@@ -24,3 +25,15 @@ const app = await buildApp({
   ...(process.env.MEDIA_DIR ? { storage: localDiskStorage(process.env.MEDIA_DIR) } : {}),
 });
 await app.listen({ port: Number(process.env.API_PORT ?? 4000), host: '0.0.0.0' });
+
+// Background jobs. One API process runs them; with several replicas, move this to a scheduler.
+if (process.env.JOBS !== '0') {
+  const expire = async () => {
+    try {
+      const n = await expireListings(db);
+      if (n) app.log.info({ expired: n }, 'expired listings');
+    } catch (err) { app.log.error(err, 'expire job failed'); }
+  };
+  void expire();
+  setInterval(expire, 60 * 60 * 1000).unref();
+}

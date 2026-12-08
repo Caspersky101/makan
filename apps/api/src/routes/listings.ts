@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { listQuerySchema, type ListResponse, type ListingDetails } from '@makan/shared';
+import { listQuerySchema, reportSchema, type ListResponse, type ListingDetails } from '@makan/shared';
 import { inLaunchedArea, listingWhere } from '../lib/filters-sql';
 import { cardCols, loadLocationRefs, mediaUrl, ORDER_BY, toCard } from '../lib/cards';
 
@@ -77,5 +77,25 @@ export const listingRoutes: FastifyPluginAsyncZod = async (app) => {
     await app.db.execute(sql`INSERT INTO leads (id, listing_id, channel) VALUES (gen_random_uuid(), ${r.id}, ${req.body.channel})`);
     await app.db.execute(sql`UPDATE listings SET leads_count = leads_count + 1 WHERE id = ${r.id}`);
     return { phone: r.contact_phone, whatsapp: r.contact_whatsapp };
+  });
+
+  /** Signed-in users flag a live listing (broker posing as owner, fake, scam…). One open report per user per listing. */
+  app.post('/v1/listings/:ref/report', {
+    preHandler: app.requireUser,
+    config: { rateLimit: { max: 10, timeWindow: '1 hour' } },
+    schema: { tags: ['listings'], summary: 'Report a listing', params: refParams, body: reportSchema },
+  }, async (req, reply) => {
+    const rows = (await app.db.execute(sql`
+      SELECT l.id, l.owner_user_id FROM listings l
+      WHERE l.ref_code = ${req.params.ref} AND l.status IN ('active', 'sold', 'rented') AND l.deleted_at IS NULL AND ${inLaunchedArea}`)) as unknown as Record<string, any>[];
+    const l = rows[0];
+    if (!l) return reply.code(404).send({ error: 'not_found' });
+    if (l.owner_user_id === req.user!.id) return reply.code(403).send({ error: 'own_listing' });
+    const ins = (await app.db.execute(sql`
+      INSERT INTO reports (id, listing_id, reporter_id, reason, details)
+      VALUES (gen_random_uuid(), ${l.id}, ${req.user!.id}, ${req.body.reason}, ${req.body.details || null})
+      ON CONFLICT DO NOTHING RETURNING id`)) as unknown as unknown[];
+    if (!ins.length) return reply.code(409).send({ error: 'already_reported' });
+    return reply.code(201).send({ ok: true });
   });
 };
